@@ -1,12 +1,11 @@
 GOAL: code review + bug fixes + all packages up to date for platform-inception (and ../platform-conf); Rocky Linux 10, VMware provider
-STATE: done (uncommitted; user decides commit/push)
+STATE: done; pushed: platform-inception e03bd92, platform-conf 574de6f (master)
 DONE: merged origin/devel into master locally (52b74b8, not pushed); conflicts resolved toward devel
 DONE: actions applied (uncommitted): 20261217-repo-hygiene (LF + exec bits, staged), 20261217-el10-update, 20261217-review-fixes; README updated
 DONE: 20261217-el10-compat (re-runnable) holds fixes found by the e2e run; e2e all phases + review-fixes + compat + hygiene tests pass
 DONE: not verified: real Vagrant/VMware, multi-VM platform, image push + nomad deploys, sonar/influxdb/grafana images, Amazon Linux, workstation
 NEXT:
-1. on user request only: commit both repos, push (Jenkins jobs check out GitHub master)
-2. proposed, not built: rotate committed Docker Hub/Loggly creds + SSH key; VM memory (Jenkins 520 MB RSS vs prod 500/origin 640 MB VMs); dead-code removal
+1. proposed, not built: rotate committed Docker Hub/Loggly creds + SSH key; VM memory (Jenkins 520 MB RSS vs prod 500/origin 640 MB VMs); dead-code removal
 FILES: .claude/tests/20261217-el10-update.sh, .claude/tests/20261217-el10-update.Dockerfile, .claude/actions/20261217-el10-compat.py
 DECISIONS: target box bento/rockylinux-10 (user choice) — EL10 has python3.14 (ansible-core 2.22 needs >=3.13) and java-25
 DECISIONS: work on master after merging devel (user choice) — devel had 202 newer commits; platform-conf tracked devel
