@@ -1,8 +1,8 @@
 GOAL: follow-up on platform-inception/platform-conf: workstation docker API, dead code, VM memory sizes, remaining review items (#6 #8 #12 #14 #22 #26 #27)
-STATE: done; 104eb85 (syslog udp, fabio urls + ui ro) applied by provision run #4 (exit 0, 1852s); syslog-udp, fabio-urls, nomad-alloc-mounts live tests pass; 7 platform VMs up, sandbox halted
+STATE: done; 104eb85 (syslog udp, fabio urls + ui ro) applied by provision run #4 (exit 0, 1852s); syslog-udp, fabio-urls, nomad-alloc-mounts live tests pass; all VMs halted; status.sh committed (b361963); yaml-to-consul base update pushed (21cb346)
 GOTCHAS: after the udp switch setroubleshootd drains its AVC backlog for 30+ min (server1 still at it); its journal flood trips rsyslog imjournal ratelimit (20000/600s) and drops lines meanwhile
 GOTCHAS: server1 (1 GB) shows kswapd0 busy; consul+nomad+setroubleshootd squeeze it
-OPEN: halt the 7 platform VMs? commit status.sh + README line + HANDOFF? commit/push yaml-to-consul base update (.claude/cache/yaml-to-consul)?
+OPEN: proposed, not decided: server1 memory (swapping), system-cron-hourly-maintenance FAILURE on all Jenkins, fluentd NameError spam, sonar-to-influxdb on pre-8.x Sonar API
 DONE: run #3 exit 0 (2303s), all jobs SUCCESS, nomad-alloc-mounts live test passes (2 clients ready), consul no critical
 DONE: node2 rsyslog/fluent-bit hand-edited to udp 514 before the commit (same content as 104eb85): no new AVCs, logger line reached fluentd as syslog.0
 GOTCHAS: Fabio 1.8 defaults ui.access=no (only /health on 9998); fluentd logs "failed to emit fluentd's log event ... NameError" (not investigated)
