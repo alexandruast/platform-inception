@@ -1,13 +1,20 @@
 GOAL: follow-up on platform-inception/platform-conf: workstation docker API, dead code, VM memory sizes, remaining review items (#6 #8 #12 #14 #22 #26 #27)
-STATE: done; uncommitted in both repos (last push: inception 60a0edb, conf 574de6f)
+STATE: done; pushed inception 961a6d1, conf 1c527ae, yaml-to-consul 15a9b06 + c7b6fde; sandbox VM up, fully provisioned, left running
+DONE: images-build #3 (tests ran, pushed platformdemo/sys-py-yaml-to-consul:c7b6fde), consul-data-import #3 SUCCESS (70 records)
+DONE: vagrant provision sandbox: images-build #2, consul-data-import #2, fluentd/fabio deploys SUCCESS; nomad sys-fabio, sys-fluentd running
+DONE: data-import root cause: yaml-to-consul kvstore.py yaml.load() without Loader on PyYAML 6 (requirements unpinned); safe_load fix pushed (15a9b06), test 20261217-yaml-safe-load.sh
+DONE: docker hub platformdemo/sys-py-yaml-to-consul:cfc2fa7 was rebuilt by the VM job with the broken code; a new commit gives a new tag
 DONE: actions applied: 20261217-cleanup (34 paths git rm'd, staged), -remaining-fixes, -backup-exit, -vault-reset, -vm-memory, -epel-key
 DONE: e2e provision/always/checks/images/confimages pass; remaining-fixes static+container, vault-reset, backup-exit, vm-memory, cleanup, compat, hygiene, review-fixes pass
 DONE: measured RSS (sandbox container): Jenkins -Xmx800m 514 MB (live heap 83, non-heap 104), vault 503 (386 file), consul 111, nomad 107, dockerd+containerd 138
 DONE: workstation-bootstrap passes in a Rocky 10 container (bash .claude/tests/20261217-epel-key.sh workstation)
-NEXT:
-1. on user's go: commit + push both repos (Jenkins jobs check out GitHub master)
-2. then real vagrant up sandbox (VMware window shown): needs VagrantVMware service running; publishes images to docker.io/platformdemo
-OPEN: commit/push both repos? real vagrant up sandbox (pushes images to docker.io/platformdemo)?
+DONE: host: plugin vagrant-vmware-desktop 3.0.5; HKLM\SOFTWARE\WOW6432Node\VMware, Inc. created (Core value + VMware Workstation key copy); VagrantVMware running
+DONE: box bento/rockylinux-10 v202512.01.0 added; sandbox VM running (Workstation window open)
+GOTCHAS: compose builds use BuildKit, which skips yaml-to-consul's BUILDER stage (tests) since the final stage doesn't copy from it; a green image build proves nothing
+DONE: host: VMnet2 adapter static 192.168.169.1/24, DHCP off (utility left it APIPA: vmnet2 has no VMware DHCP); sandbox 8500/4646/8200/9998/9999/8080 reachable from host
+DONE: yaml-to-consul c7b6fde: requirements pinned, final stage COPY --from=BUILDER; tests 20261217-yaml-to-consul-build.sh + -yaml-safe-load.sh
+GOTCHAS: a fresh vagrant-vmware-utility vmnet on this host needs the same static host IP (utility doesn't set it here)
+GOTCHAS: PowerShell console runner `cmd /c 'vagrant ... 2>&1' | ForEach-Object { Add-Content log }` stopped logging after line 1 (also no EXIT line in the earlier run); use another capture
 FILES: .claude/tests/20261217-el10-update.sh, .claude/tests/20261217-el10-update.Dockerfile, .claude/actions/20261217-el10-compat.py
 DECISIONS: target box bento/rockylinux-10 (user choice) — EL10 has python3.14 (ansible-core 2.22 needs >=3.13) and java-25
 DECISIONS: work on master after merging devel (user choice) — devel had 202 newer commits; platform-conf tracked devel
@@ -26,7 +33,9 @@ GOTCHAS: WSL distro running dockerd stops when no wsl.exe session is open -> tes
 GOTCHAS: inner docker 29 uses containerd store: /var/lib/docker and /var/lib/containerd need volumes (overlay on overlay fails)
 GOTCHAS: gs-rest-service pins a JDK 17 gradle toolchain; be-java-echo uses maven-jdk25, the e2e bumps the toolchain to test gradle-jdk25
 GOTCHAS: Vault 2.2 caches "initialized" once it read its keyring: wiping its consul KV needs a vault restart (vault-init.sh does it)
-GOTCHAS: Vagrant VMware Utility 1.0.24 installed as service VagrantVMware (Automatic, was Stopped; starting needs admin); plugin auto-installs on first vagrant run
+GOTCHAS: Vagrant VMware Utility 1.0.24 reads VMware's registry in the 32-bit view only; Workstation 26 writes 64-bit only (vagrant-vmware-desktop issue 177, PR 182 open)
+GOTCHAS: utility picks a free vmnet slot from 32-bit VMnetLib\VMnetConfig; empty -> "Failed to create new device"; a copy goes stale if vmnets change later
+GOTCHAS: never make WOW6432Node\VMware, Inc. a registry link: reg delete on it would follow the link and wipe the real VMware config
 CMDS: bash .claude/tests/20261217-el10-update.sh [all|static|up|sync|provision|always|checks|images|confimages|down]
 CMDS: bash .claude/tests/20261217-remaining-fixes.sh [static|container|workstation|all]; bash .claude/tests/20261217-vault-reset.sh
 CMDS: bash .claude/tests/20261217-el10-compat.sh [e2e phase]; bash .claude/tests/20261217-review-fixes.sh
