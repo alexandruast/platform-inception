@@ -67,30 +67,6 @@
   become: true
   register: daemon_config
 
-- name: "/etc/systemd/system/docker.service.d dir created"
-  file:
-    path: /etc/systemd/system/docker.service.d
-    state: directory
-    mode: 0755
-  become: true
-
-# the packaged unit passes -H fd://, which conflicts with "hosts" in daemon.json
-- name: "service drop-in updated"
-  copy:
-    content: |
-      [Service]
-      ExecStart=
-      ExecStart=/usr/bin/dockerd --containerd=/run/containerd/containerd.sock
-    dest: /etc/systemd/system/docker.service.d/hosts.conf
-    mode: 0644
-  become: true
-  register: service_dropin
-
-- name: "systemd daemon reload"
-  systemd: daemon_reload=yes
-  become: true
-  when: service_dropin is changed
-
 - name: "service enabled"
   systemd:
     name: docker
@@ -110,6 +86,5 @@
     state: restarted
   become: true
   when: (docker_group is changed
-        or daemon_config is changed
-        or service_dropin is changed)
+        or daemon_config is changed)
         and not service_started is changed

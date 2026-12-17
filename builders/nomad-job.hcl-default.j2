@@ -34,7 +34,7 @@ job "{{lookup('env','SERVICE_NAME')}}" {
         memory = {{lookup('env','SERVICE_MEMORY')|default(100,true)}}
       }
       service {
-        name = "{{lookup('env','SERVICE_NAME')|default(lookup('env','SERVICE_NAME'),true)}}"
+        name = "{{lookup('env','SERVICE_ALIAS')|default(lookup('env','SERVICE_NAME'),true)}}"
       }
     }
   }

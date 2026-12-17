@@ -1,2 +1,3 @@
 epel_release_installer: epel-release-latest-10.noarch.rpm
 epel_release_installer_url: "https://dl.fedoraproject.org/pub/epel/{{epel_release_installer}}"
+epel_release_key_url: "https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10"

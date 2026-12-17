@@ -19,7 +19,7 @@ EOF
 }
 
 if [[ $# -lt 1 ]];then usage;exit 1; fi
-while getopts i:j:t:e:c: opt; do
+while getopts i:j:t:e: opt; do
   case $opt in
     i) ANSIBLE_TARGET=${OPTARG};;
     j) ANSIBLE_JUMPHOST=${OPTARG};;
@@ -38,37 +38,26 @@ readonly ANSIBLE_JUMPHOST=${ANSIBLE_JUMPHOST:-none}
 readonly ANSIBLE_DIR=$(dirname $ANSIBLE_PLAYBOOK)
 if [[ -z "${ANSIBLE_TARGET}" ]]; then echo "[error] ANSIBLE_TARGET is empty"; usage; exit 1; fi
 
-case "${ANSIBLE_TARGET}" in
-  127.0.0.1)
-    connect_args=('-i' "${ANSIBLE_TARGET}," '--connection=local')
-    ;;
-  *)
-    connect_args=('-i' "${ANSIBLE_TARGET},")
-    ;;
-esac
+connect_args=('-i' "${ANSIBLE_TARGET},")
+if [[ "${ANSIBLE_TARGET}" == 127.0.0.1 ]]; then connect_args+=('--connection=local'); fi
 
-case "${ANSIBLE_JUMPHOST}" in
-  none)
-    connect_args=(${connect_args[@]} "--ssh-common-args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ForwardAgent=yes'")
-    ;;
-  *)
-    connect_args=(${connect_args[@]} "--ssh-common-args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ForwardAgent=yes -o ProxyCommand=\"ssh -W %h:%p -q ${ANSIBLE_JUMPHOST}\"'")
-    ;;
-esac
+# ansible splits this with shlex, so the quoted ProxyCommand stays one option
+ssh_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ForwardAgent=yes'
+if [[ "${ANSIBLE_JUMPHOST}" != none ]]; then ssh_args+=" -o ProxyCommand=\"ssh -W %h:%p -q ${ANSIBLE_JUMPHOST}\""; fi
 
 cmd_args=(
-  "ANSIBLE_HOST_KEY_CHECKING=False"
   ansible-playbook
-  ${connect_args[@]}
+  "${connect_args[@]}"
+  "--ssh-common-args=${ssh_args}"
   "--module-path=${ANSIBLE_DIR}/roles"
-  "--extra-vars=\"ansible_port=${ANSIBLE_PORT}\""
+  "--extra-vars=ansible_port=${ANSIBLE_PORT}"
   "--extra-vars=@${ANSIBLE_DIR}/vars/main.yml"
-  "--extra-vars=\"${ANSIBLE_EXTRAVARS}\""
-  $ANSIBLE_PLAYBOOK
+  "--extra-vars=${ANSIBLE_EXTRAVARS}"
+  "${ANSIBLE_PLAYBOOK}"
   "--tags=${ANSIBLE_TAGS}"
 )
 
 # Running ansible playbook
 echo "[info] running ${cmd_args[*]}"
-eval "${cmd_args[@]}"
+ANSIBLE_HOST_KEY_CHECKING=False "${cmd_args[@]}"
 

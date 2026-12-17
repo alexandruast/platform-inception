@@ -4,7 +4,7 @@
 # then checks services, Jenkins jobs, nomad job templates, mo rendering and the service/builder image builds.
 # GitHub URLs of platform-inception/platform-conf are redirected (git insteadOf) to snapshots of the local trees.
 # Run from Git Bash on the host (needs docker + internet):
-#   bash .claude/tests/20261217-el10-update.sh [all|static|up|sync|provision|always|checks|images|down]
+#   bash .claude/tests/20261217-el10-update.sh [all|static|up|sync|provision|always|checks|images|confimages|down]
 # Phases run in order for "all"; each phase is idempotent and reuses the container. Logs: .claude/scratch/el10-test/
 set -euo pipefail
 
@@ -30,12 +30,12 @@ phase_static() {
     || { cat "$LOGS/shellcheck.log"; fail "shellcheck"; }
   say "executable bit on every tracked *.sh"
   local nonexec
-  nonexec="$(cd "$ROOT" && git ls-files -s '*.sh' | awk '$1 != "100755" {print $4}')"
+  nonexec="$(cd "$ROOT" && git ls-files -s -- '*.sh' ':!.claude' | awk '$1 != "100755" {print $4}')" # .claude/tests run via bash
   [[ -z "$nonexec" ]] || fail "not executable in git index: $nonexec"
   say "no EL7-era / removed-API leftovers, new versions in place"
   local hits
   hits="$(cd "$ROOT" && git grep -n -E 'iteritems|\|changed|virtualbox|centos-7|el7|rhel-7|yum -q|yum:|td-agent-bit|docker-compose( |$)|java8|branches\(.devel.\)|\*/devel|--no-ansi|nomad (validate|run) |port_map|mbits|ansible==2\.|stedolan|gaia-adm|mirrors\.jenkins\.io|get-pip|MasterKillSwitch|setAgentProtocols|service_mode\|default' \
-    -- . ':!.claude' ':!README.md' ':!LICENSE' ':!ansible/obsolete' || true)"
+    -- . ':!.claude' ':!README.md' ':!LICENSE' || true)"
   hits+="$(cd "$ROOT" && git grep -n service_network_interface -- Vagrantfile extras || true)"
   hits+="$(cd "$CONF" && git grep -n -E '\*/devel|gradle4|maven35|influxdb/1\.5|grafana-docker|checkout_dir: +7\.1' || true)"
   [[ -z "$hits" ]] || { echo "$hits"; fail "leftovers"; }
@@ -58,7 +58,7 @@ phase_up() {
   docker volume rm "$CT-docker" "$CT-containerd" >/dev/null 2>&1 || true # state of the previous container, not a cache
   docker run -d --name "$CT" --hostname sandbox --privileged --cgroupns=host \
     -v /sys/fs/cgroup:/sys/fs/cgroup:rw -v "$CT-docker:/var/lib/docker" -v "$CT-containerd:/var/lib/containerd" "$IMG" >/dev/null # volumes: no overlay on overlay
-  for _ in $(seq 30); do cx 'systemctl is-system-running' 2>/dev/null | grep -qE 'running|degraded' && break; sleep 1; done
+  for _ in $(seq 30); do grep -qE 'running|degraded' <<< "$(cx 'systemctl is-system-running' 2>/dev/null)" && break; sleep 1; done
   # docker bind-mounts these; a VM has plain files that ansible replaces by rename
   cx 'for f in /etc/resolv.conf /etc/hosts; do cp $f /tmp/f && umount $f && cat /tmp/f > $f; done'
   phase_sync
@@ -134,7 +134,7 @@ phase_checks() {
   cx "curl -sf -u admin:$PASS http://$ip:8080/job/system-factory-job-seed/lastBuild/api/json | jq -e '.result==\"SUCCESS\"'" >/dev/null \
     || fail "seed job result"
   say "ansible syntax-check of every playbook"
-  vx 'for p in ansible/*.yml builders/*.yml; do [ $p = ansible/kubernetes.yml ] && continue; ansible-playbook -i 127.0.0.1, --syntax-check "$p" >/dev/null || echo "SYNTAX $p"; done' \
+  vx 'for p in ansible/*.yml builders/*.yml; do ansible-playbook -i 127.0.0.1, --syntax-check "$p" >/dev/null || echo "SYNTAX $p"; done' \
     > "$LOGS/syntax.log" 2>&1
   ! grep -q SYNTAX "$LOGS/syntax.log" || { cat "$LOGS/syntax.log"; fail "syntax-check"; }
   say "nomad job templates render, validate and convert to JSON"
@@ -184,10 +184,24 @@ phase_images() {
     done' > "$LOGS/images.log" 2>&1 || { tail -40 "$LOGS/images.log"; fail "image builds"; }
 }
 
+phase_confimages() {
+  say "platform-conf service images build: grafana, influxdb, sonar (log: confimages.log)"
+  local svc="$CONF/import/platform-conf/sandbox/services" influx sonar
+  influx="$(sed -n 's/^checkout_dir: *\([^ ]*\).*/\1/p' "$svc/sys-influxdb.yml" | tr -d '\r')"
+  sonar="$(sed -n 's/^checkout_dir: *\([^ ]*\).*/\1/p' "$svc/sys-sonar7.yml" | tr -d '\r')"
+  vx "set -e
+    docker build -q -t t/sys-grafana services/sys-grafana
+    rm -rf /tmp/influx && git clone -q --depth 1 https://github.com/influxdata/influxdata-docker /tmp/influx
+    docker build -q -t t/sys-influxdb /tmp/influx/$influx
+    docker run --rm t/sys-influxdb influxd version
+    rm -rf /tmp/sonar && git clone -q --depth 1 https://github.com/SonarSource/docker-sonarqube /tmp/sonar
+    docker build -q -t t/sys-sonar /tmp/sonar/$sonar" > "$LOGS/confimages.log" 2>&1 || { tail -40 "$LOGS/confimages.log"; fail "platform-conf images"; }
+}
+
 phase_down() { docker rm -f "$CT" >/dev/null 2>&1 || true; say "container removed"; }
 
 case "${1:-all}" in
-  all) phase_static; phase_up; phase_provision; phase_always; phase_checks; phase_images; phase_down; say "PASS" ;;
-  static|up|sync|provision|always|checks|images|down) "phase_$1"; say "phase $1 PASS" ;;
-  *) echo "usage: $0 [all|static|up|sync|provision|always|checks|images|down]"; exit 2 ;;
+  all) phase_static; phase_up; phase_provision; phase_always; phase_checks; phase_images; phase_confimages; phase_down; say "PASS" ;;
+  static|up|sync|provision|always|checks|images|confimages|down) "phase_$1"; say "phase $1 PASS" ;;
+  *) echo "usage: $0 [all|static|up|sync|provision|always|checks|images|confimages|down]"; exit 2 ;;
 esac

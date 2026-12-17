@@ -17,7 +17,7 @@ for p in ["target-consul-server", "target-factory-jenkins", "target-nomad-comput
           "target-origin-jenkins", "target-prod-jenkins", "target-sandbox", "target-vault-server"]:
     E(A / f"{p}.yml", "  vars:\n    - repos_enabled: true\n    - force_setup: true\n",
       "  vars:\n    repos_enabled: true\n    force_setup: true\n")
-for p in ["target-workstation", "vault"]:
+for p in ["target-workstation"]:  # vault.yml: removed by 20261217-cleanup.py
     E(A / f"{p}.yml", "  vars:\n    - repos_enabled: true\n", "  vars:\n    repos_enabled: true\n")
 
 # ansible-core 2.22: template header overrides must be booleans

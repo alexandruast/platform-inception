@@ -23,8 +23,6 @@ pm.plugins.each { plugin ->
   plugin.disable()
 }
 
-updated = false
-
 // Installing and activating plugins from list
 installPlugins.each {
   println("Processing ${it}")
@@ -32,7 +30,6 @@ installPlugins.each {
     println("Installing ${it}")
     deployment = uc.getPlugin(it).deploy(true)
     deployment.get()
-    updated = true
     println "Installed ${it}"
   }
   println("Activating ${it}")

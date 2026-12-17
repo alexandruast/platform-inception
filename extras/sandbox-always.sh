@@ -32,10 +32,6 @@ JENKINS_ENV_VAR_NAME="CONSUL_HTTP_ADDR" \
   JENKINS_ENV_VAR_VALUE="${CONSUL_HTTP_ADDR}" \
   ./jenkins-query.sh common/env-update.groovy
 
-JENKINS_ENV_VAR_NAME="JENKINS_IP_ADDR" \
-  JENKINS_ENV_VAR_VALUE="${sandbox_ip}" \
-  ./jenkins-query.sh common/env-update.groovy
-
 # setting up vault, tokens stored on last initialized jenkins server
 declare -a ARR_VAULT_SERVERS=(
   "http://127.0.0.1:8200"
@@ -50,8 +46,6 @@ curl -Ssf -X PUT "http://127.0.0.1:4646/v1/system/gc"
 JENKINS_BUILD_JOB="sandbox-sys-py-yaml-to-consul-images-build"
 echo "waiting for ${JENKINS_BUILD_JOB} job to complete..."
 JENKINS_BUILD_JOB=${JENKINS_BUILD_JOB} \
-PLATFORM_ENVIRONMENT="sandbox" \
-SERVICE_NAME="sys-py-yaml-to-consul" \
   ./jenkins-query.sh \
   ./common/jobs/build-simple-job.groovy
 
@@ -64,16 +58,12 @@ JENKINS_BUILD_JOB=${JENKINS_BUILD_JOB} \
 JENKINS_BUILD_JOB="sandbox-sys-fluentd-services-deploy"
 echo "waiting for ${JENKINS_BUILD_JOB} job to complete..."
 JENKINS_BUILD_JOB=${JENKINS_BUILD_JOB} \
-PLATFORM_ENVIRONMENT="sandbox" \
-SERVICE_NAME="fluentd" \
   ./jenkins-query.sh \
   ./common/jobs/build-simple-job.groovy
 
 JENKINS_BUILD_JOB="sandbox-sys-fabio-services-deploy"
 echo "waiting for ${JENKINS_BUILD_JOB} job to complete..."
 JENKINS_BUILD_JOB=${JENKINS_BUILD_JOB} \
-PLATFORM_ENVIRONMENT="sandbox" \
-SERVICE_NAME="fabio" \
   ./jenkins-query.sh \
   ./common/jobs/build-simple-job.groovy
 

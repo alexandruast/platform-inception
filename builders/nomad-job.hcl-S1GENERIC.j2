@@ -59,14 +59,14 @@ job "{{lookup('env','SERVICE_NAME')}}" {
       service {
         tags = [
           {% if lookup('env','SERVICE_TAGS')|default('[]',true) == '[]' %}
-          "urlprefix-/{{lookup('env','SERVICE_NAME')|default(lookup('env','SERVICE_NAME'),true)}} strip=/{{lookup('env','SERVICE_NAME')|default(lookup('env','SERVICE_NAME'),true)}}"
+          "urlprefix-/{{lookup('env','SERVICE_ALIAS')|default(lookup('env','SERVICE_NAME'),true)}} strip=/{{lookup('env','SERVICE_ALIAS')|default(lookup('env','SERVICE_NAME'),true)}}"
           {% else %}
           {% for item in lookup('env','SERVICE_TAGS')|default('[]',true)|from_json() %}
           "{{item['value']}}",
           {% endfor %}
           {% endif %}
         ]
-        name = "{{lookup('env','SERVICE_NAME')|default(lookup('env','SERVICE_NAME'),true)}}"
+        name = "{{lookup('env','SERVICE_ALIAS')|default(lookup('env','SERVICE_NAME'),true)}}"
         port = "service"
         check {
           type = "{{lookup('env','SERVICE_HC_PROTO')|default('tcp',true)}}"

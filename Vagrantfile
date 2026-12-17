@@ -9,11 +9,13 @@ ci_admin_pass = "welcome1"
 
 box = "bento/rockylinux-10"
 
+# memory (MB), from RSS measured on Rocky 10: Jenkins = -Xmx (*/.scope) + ~150, vault ~500, consul/nomad ~110 each,
+# docker ~140, OS ~250; plus ansible/dnf while provisioning, docker builds (factory), nomad workloads (nodes)
 ci_origin = {
   :hostname => "origin",
   :ip => "192.168.169.171",
   :box => box,
-  :memory => 640,
+  :memory => 1536,
   :cpus => 1
 }
 
@@ -21,7 +23,7 @@ ci_factory = {
   :hostname => "factory",
   :ip => "192.168.169.172",
   :box => box,
-  :memory => 800,
+  :memory => 3072,
   :cpus => 2
 }
 
@@ -29,7 +31,7 @@ ci_prod = {
   :hostname => "prod",
   :ip => "192.168.169.173",
   :box => box,
-  :memory => 500,
+  :memory => 1536,
   :cpus => 1
 }
 
@@ -38,14 +40,14 @@ nomad_servers = [
     :hostname => "server1",
     :ip => "192.168.169.181",
     :box => box,
-    :memory => 500,
+    :memory => 1024,
     :cpus => 1
   },
   {
     :hostname => "server2",
     :ip => "192.168.169.182",
     :box => box,
-    :memory => 500,
+    :memory => 1024,
     :cpus => 1
   }
 ]
@@ -55,14 +57,14 @@ compute_nodes = [
     :hostname => "node1",
     :ip => "192.168.169.191",
     :box => box,
-    :memory => 1000,
+    :memory => 2048,
     :cpus => 2
   },
   {
     :hostname => "node2",
     :ip => "192.168.169.192",
     :box => box,
-    :memory => 1000,
+    :memory => 2048,
     :cpus => 2
   }
 ]
@@ -138,9 +140,6 @@ bootstrap = <<SCRIPT
 #!/usr/bin/env bash
 set -eEo pipefail
 trap 'RC=$?; echo [error] exit code $RC running $BASH_COMMAND; exit $RC' ERR
-if [ -d "/home/vagrant/provision" ];then
-  find /home/vagrant/provision -type f -name '*.sh' -exec chmod +x {} \\;
-fi
 if which subscription-manager; then
   if ! sudo subscription-manager status 2>/dev/null; then
     sudo subscription-manager register --username=#{rhel_subscription_username.strip} --password=#{rhel_subscription_password.strip} --auto-attach --force

@@ -1,17 +1,22 @@
-GOAL: code review + bug fixes + all packages up to date for platform-inception (and ../platform-conf); Rocky Linux 10, VMware provider
-STATE: done; pushed: platform-inception e03bd92, platform-conf 574de6f (master)
-DONE: merged origin/devel into master locally (52b74b8, not pushed); conflicts resolved toward devel
-DONE: actions applied (uncommitted): 20261217-repo-hygiene (LF + exec bits, staged), 20261217-el10-update, 20261217-review-fixes; README updated
-DONE: 20261217-el10-compat (re-runnable) holds fixes found by the e2e run; e2e all phases + review-fixes + compat + hygiene tests pass
-DONE: not verified: real Vagrant/VMware, multi-VM platform, image push + nomad deploys, sonar/influxdb/grafana images, Amazon Linux, workstation
+GOAL: follow-up on platform-inception/platform-conf: workstation docker API, dead code, VM memory sizes, remaining review items (#6 #8 #12 #14 #22 #26 #27)
+STATE: done; uncommitted in both repos (last push: inception 60a0edb, conf 574de6f)
+DONE: actions applied: 20261217-cleanup (34 paths git rm'd, staged), -remaining-fixes, -backup-exit, -vault-reset, -vm-memory, -epel-key
+DONE: e2e provision/always/checks/images/confimages pass; remaining-fixes static+container, vault-reset, backup-exit, vm-memory, cleanup, compat, hygiene, review-fixes pass
+DONE: measured RSS (sandbox container): Jenkins -Xmx800m 514 MB (live heap 83, non-heap 104), vault 503 (386 file), consul 111, nomad 107, dockerd+containerd 138
+DONE: workstation-bootstrap passes in a Rocky 10 container (bash .claude/tests/20261217-epel-key.sh workstation)
 NEXT:
-1. proposed, not built: rotate committed Docker Hub/Loggly creds + SSH key; VM memory (Jenkins 520 MB RSS vs prod 500/origin 640 MB VMs); dead-code removal
+1. on user's go: commit + push both repos (Jenkins jobs check out GitHub master)
+2. then real vagrant up sandbox (VMware window shown): needs VagrantVMware service running; publishes images to docker.io/platformdemo
+OPEN: commit/push both repos? real vagrant up sandbox (pushes images to docker.io/platformdemo)?
 FILES: .claude/tests/20261217-el10-update.sh, .claude/tests/20261217-el10-update.Dockerfile, .claude/actions/20261217-el10-compat.py
 DECISIONS: target box bento/rockylinux-10 (user choice) — EL10 has python3.14 (ansible-core 2.22 needs >=3.13) and java-25
 DECISIONS: work on master after merging devel (user choice) — devel had 202 newer commits; platform-conf tracked devel
 DECISIONS: vagrant provider virtualbox -> vmware_desktop (user ok'd "if it makes sense") — user runs VMware Workstation, no VirtualBox
 DECISIONS: nomad service_network_interface derived from service_bind_ip via facts (roles/nomad/vars) — NIC names differ per box/provider
-DECISIONS: review items not fixed (design/security, need user): credentials in repo, KV path split, workspace secrets, jobs-delete order, eval in apl-wrapper
+DECISIONS: lab repos: never flag/rotate committed creds or other secrets (user 2026-12-17); review items #2 #11 #23 #31 dropped
+DECISIONS: workstation docker API: unix socket only (TCP 2375 removed, no drop-in); remote use: DOCKER_HOST=ssh://vagrant@192.168.169.254
+DECISIONS: platform-conf service_name -> service_alias (SERVICE_ALIAS): consul service/route name; job, image, KV path keep SERVICE_NAME
+DECISIONS: jenkins-deploy jobs removed (duplicate of jenkins-*-provision, never set JENKINS_SCOPE)
 GOTCHAS: Jenkins jobs check code out from GitHub master at runtime; local changes only take effect once pushed
 GOTCHAS: test redirects GitHub repo URLs to local snapshots via /etc/gitconfig insteadOf inside the test container
 GOTCHAS: bento EL10 boxes use predictable NIC names (no net.ifnames=0); don't hardcode eth1/enp0s8
@@ -20,5 +25,8 @@ GOTCHAS: test container: SIGINT reboots systemd (ctrl-alt-del masked), resolv.co
 GOTCHAS: WSL distro running dockerd stops when no wsl.exe session is open -> test container dies; keep `wsl.exe -d Ubuntu -e sleep 880` running
 GOTCHAS: inner docker 29 uses containerd store: /var/lib/docker and /var/lib/containerd need volumes (overlay on overlay fails)
 GOTCHAS: gs-rest-service pins a JDK 17 gradle toolchain; be-java-echo uses maven-jdk25, the e2e bumps the toolchain to test gradle-jdk25
-CMDS: bash .claude/tests/20261217-el10-update.sh [all|static|up|sync|provision|always|checks|images|down]
+GOTCHAS: Vault 2.2 caches "initialized" once it read its keyring: wiping its consul KV needs a vault restart (vault-init.sh does it)
+GOTCHAS: Vagrant VMware Utility 1.0.24 installed as service VagrantVMware (Automatic, was Stopped; starting needs admin); plugin auto-installs on first vagrant run
+CMDS: bash .claude/tests/20261217-el10-update.sh [all|static|up|sync|provision|always|checks|images|confimages|down]
+CMDS: bash .claude/tests/20261217-remaining-fixes.sh [static|container|workstation|all]; bash .claude/tests/20261217-vault-reset.sh
 CMDS: bash .claude/tests/20261217-el10-compat.sh [e2e phase]; bash .claude/tests/20261217-review-fixes.sh

@@ -24,6 +24,10 @@ job "{{lookup('env','SERVICE_NAME')}}" {
         static = 9999
         to     = 9999
       }
+      port "tcp8086" {
+        static = 8086
+        to     = 8086
+      }
     }
     restart {
       attempts = 3
@@ -40,7 +44,7 @@ job "{{lookup('env','SERVICE_NAME')}}" {
           username = "{{lookup('env','REGISTRY_USERNAME')}}"
           password = "{{lookup('env','REGISTRY_PASSWORD')}}"
         }
-        ports = ["ui", "http"]
+        ports = ["ui", "http", "tcp8086"]
         dns_servers = [
           "${attr.unique.network.ip-address}"
         ]
@@ -55,6 +59,7 @@ job "{{lookup('env','SERVICE_NAME')}}" {
       env {
         FABIO_registry_consul_addr = "${attr.unique.network.ip-address}:8500"
         FABIO_proxy_noroutestatus = "503"
+        FABIO_proxy_addr = ":9999,:8086;proto=tcp"
         FABIO_registry_consul_register_enabled = "false"
       }
       resources {

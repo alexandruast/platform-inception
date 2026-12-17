@@ -15,8 +15,8 @@ vagrant reload sandbox --provision
 
 #### System requirements
 * Vagrant - latest release, with VMware Workstation (Pro) / Fusion, the Vagrant VMware Utility and the `vagrant-vmware-desktop` plugin (installed on first run)
-* 12GB RAM to run full platform: `vagrant up`
-* 6GB RAM to run sandbox environment: `vagrant up sandbox`
+* 16GB RAM to run full platform: `vagrant up`
+* 8GB RAM to run sandbox environment: `vagrant up sandbox`
 
 The first run will take approx. 45 minutes on 7th gen core i5  
 Subsequent runs will take much less:

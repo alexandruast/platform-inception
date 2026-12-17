@@ -21,6 +21,6 @@ which jq >/dev/null || install_jq
 cd /vagrant/
 
 ANSIBLE_TARGET="127.0.0.1" \
-  ANSIBLE_EXTRAVARS="{'service_bind_ip':'${workstation_ip}','docker_host':'tcp://0.0.0.0:2375'}" \
+  ANSIBLE_EXTRAVARS="{'service_bind_ip':'${workstation_ip}'}" \
   ./apl-wrapper.sh ansible/target-workstation.yml
 

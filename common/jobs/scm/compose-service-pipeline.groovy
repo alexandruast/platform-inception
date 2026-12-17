@@ -2,7 +2,6 @@ node {
   stage('checkout') {
     withCredentials([
         string(credentialsId: 'JENKINS_VAULT_TOKEN', variable: 'VAULT_TOKEN'),
-        string(credentialsId: 'JENKINS_VAULT_ROLE_ID', variable: 'VAULT_ROLE_ID'),
     ]) {
       // get project files
       // ToDo: Retrieve this with native API interaction
@@ -54,7 +53,6 @@ node {
   stage('build') {
     withCredentials([
         string(credentialsId: 'JENKINS_VAULT_TOKEN', variable: 'VAULT_TOKEN'),
-        string(credentialsId: 'JENKINS_VAULT_ROLE_ID', variable: 'VAULT_ROLE_ID'),
     ]) {
       sh("${builders_relative_dir}/${builders_checkout_dir}/compose-service-build.sh")
     }
@@ -63,7 +61,6 @@ node {
     stage('deploy') {
       withCredentials([
           string(credentialsId: 'JENKINS_VAULT_TOKEN', variable: 'VAULT_TOKEN'),
-          string(credentialsId: 'JENKINS_VAULT_ROLE_ID', variable: 'VAULT_ROLE_ID'),
       ]) {
         sh("${builders_relative_dir}/${builders_checkout_dir}/compose-service-deploy.sh")
       }

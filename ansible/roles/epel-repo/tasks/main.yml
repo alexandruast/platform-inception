@@ -12,6 +12,12 @@
     become: true
     when: epel_release_installer_check.stat.exists == false
 
+  - name: "EPEL signing key imported"
+    rpm_key:
+      key: "{{epel_release_key_url}}"
+      state: present
+    become: true
+
   - name: "{{epel_release_installer}} package installed"
     dnf:
       name: "{{artifacts_dir}}/{{epel_release_installer}}"

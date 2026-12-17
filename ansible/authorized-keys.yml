@@ -1,7 +1,0 @@
-- hosts: all
-  gather_facts: no
-
-  roles:
-    - role: gather-facts
-    - role: check-sudo
-    - role: authorized-keys
