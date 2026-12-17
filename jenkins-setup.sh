@@ -29,7 +29,7 @@ export JENKINS_ADMIN_PASS
 # which runs next, waits until it is back)
 wait_for_restart() {
   local deadline=$(( $(date +%s) + 900 ))
-  while [[ "$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --user "${JENKINS_ADMIN_USER}:${JENKINS_ADMIN_PASS}" \
+  while [[ "$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 --user "${JENKINS_ADMIN_USER}:${JENKINS_ADMIN_PASS}" \
       "${JENKINS_ADDR}/api/json" || true)" == 200 ]]; do
     if (( $(date +%s) > deadline )); then echo "[error] Jenkins did not restart within 900s"; exit 1; fi
     sleep 0.5
