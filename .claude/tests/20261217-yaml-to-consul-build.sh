@@ -20,7 +20,7 @@ grep -qE 'Ran [0-9]+ tests?' <<<"${log}" && grep -qE '^#[0-9]+ [0-9.]+ OK$' <<<"
   && ok "BUILDER tests ran in the default build" || bad "BUILDER tests did not run"
 
 freeze="$(docker run --rm yaml-to-consul-test:final pip freeze 2>/dev/null)"
-for p in PyYAML==6.0.1 python-consul==1.1.0; do
+for p in $(tr -d '\r' < "${repo}/requirements.txt"); do
   grep -qx "${p}" <<<"${freeze}" && ok "image has ${p}" || bad "image lacks ${p}"
 done
 
