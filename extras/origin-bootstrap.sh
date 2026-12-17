@@ -3,6 +3,15 @@
 # This server is also the Origin-Jenkins
 set -eEuo pipefail
 trap 'RC=$?; echo [error] exit code $RC running $BASH_COMMAND; exit $RC' ERR
+
+ci_admin_pass=$1
+ci_origin_json=$2
+ci_factory_json=$3
+ci_prod_json=$4
+server_nodes_json=$5
+compute_nodes_json=$6
+service_network_interface=$7
+
 SSH_CONTROL_SOCKET="/tmp/ssh-control-socket-$(uuidgen)"
 trap 'sudo ssh -S "${SSH_CONTROL_SOCKET}" -O exit vagrant@${!ip_addr_var:-192.0.2.255}' EXIT
 
@@ -19,6 +28,9 @@ export JENKINS_ADDR="http://${origin_jenkins_ip}:${JENKINS_PORT}"
 ANSIBLE_TARGET="127.0.0.1" \
   ANSIBLE_EXTRAVARS="{'force_setup':${force_setup},'dnsmasq_resolv':'supersede','dns_servers':['/consul/${server1_ip}','/consul/${server2_ip}','8.8.8.8','8.8.4.4']}" \
   ./apl-wrapper.sh ansible/target-${scope}-jenkins.yml
+JENKINS_ENV_VAR_NAME="JENKINS_SCOPE" \
+  JENKINS_ENV_VAR_VALUE="${scope}" \
+  ./jenkins-query.sh common/env-update.groovy
 ./jenkins-setup.sh
 echo "${scope}-jenkins is online: ${JENKINS_ADDR} ${JENKINS_ADMIN_USER}:${JENKINS_ADMIN_PASS}"
 JENKINS_BUILD_JOB="system-${scope}-job-seed"
@@ -38,8 +50,9 @@ deploy_factory_prod_jenkins() {
     JENKINS_BUILD_JOB="jenkins-${scope}-provision"
     echo "waiting for ${JENKINS_BUILD_JOB} job to complete..."
     JENKINS_BUILD_JOB=${JENKINS_BUILD_JOB} \
+      TARGET_JENKINS_ADMIN_PASS=${JENKINS_ADMIN_PASS} \
       ANSIBLE_TARGET="vagrant@${!ip_addr_var}" \
-      JENKINS_SCOPE="${scope}" \
+      TARGET_JENKINS_SCOPE="${scope}" \
       ANSIBLE_EXTRAVARS="{'force_setup':${force_setup},'dnsmasq_resolv':'supersede','dns_servers':['/consul/${server1_ip}','/consul/${server2_ip}','8.8.8.8','8.8.4.4']}" \
       ./jenkins-query.sh \
       ./common/jobs/build-jenkins-provision-job.groovy
@@ -87,7 +100,7 @@ nomad_compute_deploy() {
     ANSIBLE_SERVICE='nomad' \
     ANSIBLE_SCOPE='compute' \
     ANSIBLE_TARGET="$(echo ${compute_nodes_json} | jq -re .[].ip | tr '\n' ',' | sed -e 's/,$/\n/')" \
-    ANSIBLE_EXTRAVARS="{'force_setup':${force_setup},'serial_value':'100%','ansible_user':'vagrant','dnsmasq_resolv':'supersede','dns_servers':['/consul/${server1_ip}','/consul/${server2_ip}','8.8.8.8','8.8.4.4'],'service_bind_ip':'{{ansible_host}}','service_network_interface':'enp0s8'}" \
+    ANSIBLE_EXTRAVARS="{'force_setup':${force_setup},'serial_value':'100%','ansible_user':'vagrant','dnsmasq_resolv':'supersede','dns_servers':['/consul/${server1_ip}','/consul/${server2_ip}','8.8.8.8','8.8.4.4'],'service_bind_ip':'{{ansible_host}}','service_network_interface':'${service_network_interface}'}" \
     ./jenkins-query.sh \
     ./common/jobs/build-ansible-target-provision-job.groovy
 }
@@ -112,7 +125,7 @@ join_cluster_members() {
 }
 
 install_jq() {
-  sudo curl -LSs https://github.com/stedolan/jq/releases/download/jq-1.5/jq-linux64 -o /usr/local/bin/jq \
+  sudo curl -LSs https://github.com/stedolan/jq/releases/download/jq-1.6/jq-linux64 -o /usr/local/bin/jq \
   && sudo chmod +x /usr/local/bin/jq
 }
 
@@ -121,7 +134,7 @@ install_pip() {
 }
 
 install_ansible() {
-  sudo pip install ansible==2.5.2
+  sudo pip install ansible==2.7.5
 }
 
 # Overwrites Origin-Jenkins ssh key pair, created by Ansible in previous steps
@@ -139,13 +152,6 @@ overwrite_factory_prod_jenkins_keypair() {
     ssh-keygen -y -f "$HOME/.ssh/id_rsa" | ssh ${SSH_OPTS} ${!ip_addr_var} sudo tee /home/jenkins/.ssh/id_rsa.pub >/dev/null
   done
 }
-
-ci_admin_pass=$1
-ci_origin_json=$2
-ci_factory_json=$3
-ci_prod_json=$4
-server_nodes_json=$5
-compute_nodes_json=$6
 
 sudo yum -q -y install python libselinux-python
 

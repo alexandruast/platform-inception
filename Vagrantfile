@@ -8,7 +8,13 @@ required_plugins = []
 
 ci_admin_pass = "welcome1"
 
-box = "bento/centos-7.4"
+# Network interface to use for services:
+# amazon linux 2 - eth1
+# centos/rhel7 - enp0s8
+# service_network_interface = "enp0s8"
+service_network_interface = "eth1"
+
+box = "bento/centos-7.8"
 # box = "moonphase/amazonlinux2"
 # box = "xianlin/rhel-7"
 
@@ -73,6 +79,14 @@ compute_nodes = [
 sandbox = {
   :hostname => "sandbox",
   :ip => "192.168.169.170",
+  :box => box,
+  :memory => 6000,
+  :cpus => 2
+}
+
+workstation = {
+  :hostname => "workstation",
+  :ip => "192.168.169.254",
   :box => box,
   :memory => 4000,
   :cpus => 2
@@ -234,7 +248,8 @@ Vagrant.configure(2) do |config|
         ci_factory.to_json.to_s,
         ci_prod.to_json.to_s,
         nomad_servers.to_json.to_s,
-        compute_nodes.to_json.to_s
+        compute_nodes.to_json.to_s,
+        service_network_interface
       ]
     end
     node.vm.provision "shell", run: "always" do |s|
@@ -257,7 +272,7 @@ Vagrant.configure(2) do |config|
       end
     end
   end
-  if ARGV[1] == "sandbox" or ARGV[0] == "destroy" or ARGV[0] == "halt" 
+  if ARGV[0] == "destroy" or ARGV[0] == "halt" or (ARGV.length > 1 and ARGV[1] == "sandbox")
     config.vm.define "sandbox" do |node|
       node.vm.box = sandbox[:box]
       node.vm.hostname = sandbox[:hostname]
@@ -274,7 +289,8 @@ Vagrant.configure(2) do |config|
         s.privileged = false
         s.args = [
           ci_admin_pass,
-          sandbox[:ip]
+          sandbox[:ip],
+          service_network_interface
         ]
       end
       node.vm.provision "shell", run: "always" do |s|
@@ -283,6 +299,36 @@ Vagrant.configure(2) do |config|
         s.args = [
           ci_admin_pass,
           sandbox[:ip]
+        ]
+      end
+      node.trigger.before :destroy do |trigger|
+        trigger.on_error = :continue
+        begin
+          trigger.run_remote = { inline: "if which subscription-manager; then sudo subscription-manager unregister; fi" } if box.include? "rhel"
+        rescue
+          puts "If something went wrong, please remove the vm manually from https://access.redhat.com/management/subscriptions"
+        end
+      end
+    end
+  end
+  if ARGV[0] == "destroy" or ARGV[0] == "halt" or (ARGV.length > 1 and ARGV[1] == "workstation")
+    config.vm.define "workstation" do |node|
+      node.vm.box = workstation[:box]
+      node.vm.hostname = workstation[:hostname]
+      node.vm.provider "virtualbox" do |vb|
+          vb.linked_clone = true
+          vb.memory = workstation[:memory]
+          vb.cpus = workstation[:cpus]
+      end
+      node.vm.network "private_network", ip: workstation[:ip]
+      node.vm.provision "shell", path: "./extras/sandbox-ssh-key.sh", privileged: false
+      node.vm.provision "shell", inline: bootstrap, privileged: false
+      node.vm.provision "shell" do |s|
+        s.path = "./extras/workstation-bootstrap.sh"
+        s.privileged = false
+        s.args = [
+          workstation[:ip],
+          service_network_interface
         ]
       end
       node.trigger.before :destroy do |trigger|

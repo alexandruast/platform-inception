@@ -11,6 +11,7 @@
     - role: housekeeping
     - role: user-ssh-key
     - role: base
+    - role: hostname
     - role: dnsmasq
       dnsmasq_resolv: supersede
       dns_servers:
@@ -29,3 +30,4 @@
     - role: terraform
     - role: terragrunt
     - role: workstation
+    

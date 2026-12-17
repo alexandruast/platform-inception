@@ -5,6 +5,14 @@
 vagrant up sandbox
 ```
 
+WARNING - Vagrant images might get old/obsolete, OS updating and ethernet devices name changes is not in the scope of this platform. Update boxes manually if there are errors related to installed packages or network adapter naming:
+```
+vagrant ssh sandbox
+sudo yum update
+CRTL+D(exit ssh session)
+vagrant reload sandbox --provision
+```
+
 #### System requirements
 * Vagrant - latest release
 * 12GB RAM to run full platform: `vagrant up`
@@ -24,24 +32,39 @@ Factory-Jenkins creates and manages all non-prod environments, where things get 
 Prod-Jenkins creates and manages all prod environments, where things get deployed to public (Prod).  
 Sandbox infrastructure (Nomad, Consul, Vault, Fabio) is provisioned from Factory-Jenkins.  
 
-#### ToDo
+##### Done
+* All environments are logically identical, starting with the developer's machine up to production
+* 100% infrastructure as code, Jenkins included
+* Automatic service onboarding - just fill in the source control repository, Jenkins does the rest - your service is ready for serving requests in Fabio
+* Very safe deploy mechanism with automatic rollback support
+* Every variable is stored in YAML files in source control
+* Instantly run a full stack local platform with Vagrant, identical with live platform, same code that runs in production
+* Instantly run a sandbox environment with Vagrant
+* Infrastructure automation using Jenkins jobs - software updates, provisioning, periodic tasks
+* Jenkins is not a critical service anymore (can be reprovisioned within minutes)
+* CentOS7, Amazon Linux 7, RHEL 7 - all supported also in Vagrant
 
-##### Improvements
-* write groovy logic in job-dsl to retrieve all variables from consul
-* fluentd to listen on udp socket
-* authenticate consul with vault for write operations
+#### ToDo
+* use system scheduler when deployments are implemented in nomad
+* build publish plugin - run build on prod-jenkins
 * hide sensitive info from console output
 * store archives/backups
 
-##### Features
-* platform/conf to have a structure to permit multi-tenancy
-* streamlined CI tool to trigger jobs per tenant
-* streamlined health, logging, metrics and monitoring dashboard
-* artifact repository
-* build publish plugin - run build on prod-jenkins
-* docker-enforcer and vulnerability assessment for docker images/files
-
 #### Changelog
+refactored scope files  
+logging via loggly.com  
+secrets for services stored in platform-conf and accessible via environmental variables  
+support for multi-container services is out of the box, using custom job/compose files  
+Vagrant workstation support  
+added tags support in services, from yaml  
+lnav removed, as it adds nothing of value for a tail/grep power user  
+added command line arguments support in services, from yaml  
+added environment variables support in services, from yaml  
+decision to not implement consul/vault lockdown at this time, security needs per customer are very different  
+td-agent-bit to listen on udp socket  
+lnav ansible role  
+fixed console stty issues in docker  
+lnav added to fluentd container to have a minimal log inspect ability  
 yaml-to-consul to delete only non-declared keys  
 ansible builders for heavy lifting!  
 moved all high-complexity embedded shell scripts out of groovy files  
@@ -68,13 +91,13 @@ refactored vagrant always run scripts / vault-init
 sandbox mode added to vagrantfile - use one vm for sandbox environment  
 jenkins jobs for vault token renew and secret update  
 vault-init overhaul to better describe the approle flow  
-basic_compose_pod can now deploy any basic docker-compose based pod, on any git url and branch  
-removed "if->else" for pod builds, because it induced too much complexity  
+basic_compose_service can now deploy any basic docker-compose based service, on any git url and branch  
+removed "if->else" for service builds, because it induced too much complexity  
 replaced ansible-playbook for jinja2 templating with ad-hoc command  
-replaced POD_VERSION with BUILD_TAG to better reflect what we're doing  
-pods will build only if the git commit id changed, also changed the version string to be the short commit id  
+replaced SERVICE_VERSION with BUILD_TAG to better reflect what we're doing  
+services will build only if the git commit id changed, also changed the version string to be the short commit id  
 created system cron daily maintenance jenkins job  - runs docker prune commands  
-added fluentd pod for collecting logs  
+added fluentd service for collecting logs  
 refactored job-dsl job names and views  
 added nomad service in dev mode to factory/prod jenkins to be able to properly validate jobs  
 decision to have int/qa/prod environments, qa for performance testing  
@@ -112,3 +135,43 @@ selectable java jre between openjdk and oracle
 force_setup set to true if the ansible dir changed, even if previously set to false  
 local consul in dev mode as ephemeral key value store in jenkins  
 accelerated provisioning by using setup_completed facts  
+
+#### Misc Stuff
+Code quality, code coverage and unit testing will run at build time, because it's language specific. The directives to check code, coverage and tests are to be bundled in the Dockerfile.
+Going with a simple rolling update, instead of canary/bg, is preferred if health checks are used properly.
+Don't do it:
+* autoscaling - a well designed platform does not need to autoscale based on load, but keep a baseline and proactively scale based on usage patterns. A single distributed attack, with an autoscaling enabled customer on a common cloud provider, will add thousands of dollars to the monthly bill.  
+
+Cannot be bothered with it, use them as a service:  
+(because having a proper cluster, configured with HA and DR is a huge operational and cost overhead)
+* log indexing and searching
+* monitoring, and monitoring the monitoring
+* persistence layer (no file system storage in 2019, get used to object storage and stateless applications, read http://12factor.net) - this includes databases, queue services, CDN, content acceleration, mailing etc...
+* security/DDoS - cloudflare.com
+
+For code coverage via Sonar, use the following in build.gradle:
+```
+plugins {
+    id 'jacoco'
+    id "org.sonarqube" version "2.6"
+}
+
+jacocoTestReport {
+    reports {
+        xml.enabled true
+        html.enabled false
+    }
+}
+
+check.dependsOn jacocoTestReport
+```
+then, use this command at build time:
+```
+gradle sonarqube -Dsonar.host.url=http://sonar.service.consul:9999/sonar -Dsonar.login=21b1b921bb73022cfefe9686edc66f959a7b57d4
+```
+
+To run a specific ansible playbook on workstation, use:
+```
+cd /vagrant && ANSIBLE_TARGET="127.0.0.1" ANSIBLE_EXTRAVARS="{'service_bind_ip':'192.168.169.254','service_network_interface':'enp0s8'}" ./apl-wrapper.sh ansible/debug.yml
+```
+

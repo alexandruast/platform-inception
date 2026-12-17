@@ -2,35 +2,37 @@
 set -eEuo pipefail
 trap 'RC=$?; echo [error] exit code $RC running $BASH_COMMAND; exit $RC' ERR
 
-# I am exposing a personal docker.io account here for demo purposes,
+# I am exposing a personal docker.io/loggly accounts here for demo purposes,
 # saving your time and making the process more streamlined.
 # PLEASE DO NOT ABUSE!
 REGISTRY_CREDENTIALS='platformdemo:63hu8y1L7X3BBel8'
+LOGGLY_CUSTOMER_TOKEN='fac82da1-9362-4ef3-a0e0-8869dee4a94a'
 VAULT_SERVERS=( ${VAULT_SERVERS} )
 
 vault_reset() {
   curl -Ssf -X DELETE ${CONSUL_HTTP_ADDR}/v1/kv/vault/?recurse >/dev/null
   # sleep is required here, delete is not instant
-  sleep 1
+  sleep 1.25
   echo "[info] vault data purged from consul"
   
   vault_init="$(curl -Ssf -X PUT \
     -d "{\"secret_shares\":1,\"secret_threshold\":1}" \
     ${VAULT_SERVERS[0]}/v1/sys/init)"
-  sleep 1
+  sleep 1.25
   echo "[info] vault initialized"
   
   VAULT_ROOT_TOKEN="$(echo ${vault_init} | jq -re .root_token)"
   VAULT_UNSEAL_KEY="$(echo ${vault_init} | jq -re .keys[0])"
   
   # unseal all servers
-  for server in "${VAULT_SERVERS[@]}"; do
+  for server in ${VAULT_SERVERS[*]}; do
     curl -Ssf -X PUT \
       -d "{\"key\":\"${VAULT_UNSEAL_KEY}\"}" \
       "${server}/v1/sys/unseal" >/dev/null
   done
+  
   # sleep is required here, unseal is not instant
-  sleep 0.25
+  sleep 1.25
   echo "[info] vault servers unsealed"
   
   # enable syslog backend
@@ -49,7 +51,7 @@ vault_reset() {
   
   # importing policies
   for policy_name in admin provisioner operations jenkins; do
-    policy_string=$(cat vault/policies/${policy_name}.json | jq -c . | sed 's/"/\\\"/g')
+    policy_string=$(cat policies/vault/${policy_name}.json | jq -c . | sed 's/"/\\\"/g')
     curl -Ssf -X PUT \
       -H "X-Vault-Token:${VAULT_ROOT_TOKEN}" \
       -d "{\"policy\":\"${policy_string}\"}" \
@@ -150,7 +152,12 @@ vault_reset() {
   curl -Ssf -X PUT \
     -H "X-Vault-Token:${OPERATIONS_VAULT_TOKEN}" \
     -d "{\"value\":\"${REGISTRY_CREDENTIALS}\"}" \
-    "${VAULT_ADDR}/v1/secret/operations/docker-registry"
+    "${VAULT_ADDR}/v1/secret/operations/docker_registry"
+  
+  curl -Ssf -X PUT \
+    -H "X-Vault-Token:${OPERATIONS_VAULT_TOKEN}" \
+    -d "{\"value\":\"${LOGGLY_CUSTOMER_TOKEN}\"}" \
+    "${VAULT_ADDR}/v1/secret/operations/loggly_customer_token"
 
   JENKINS_CREDENTIAL_ID="JENKINS_VAULT_TOKEN" \
     JENKINS_CREDENTIAL_DESCRIPTION="Vault Token" \

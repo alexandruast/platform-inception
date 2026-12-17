@@ -22,4 +22,3 @@ workstation_git:
 
   - download_url: https://github.com/gcuisinier/jenv.git
     dest: "{{ansible_env.HOME}}/.jenv"
-    

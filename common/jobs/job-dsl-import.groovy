@@ -2,18 +2,29 @@ import jenkins.model.Jenkins
 import hudson.plugins.git.GitSCM
 import hudson.plugins.git.BranchSpec
 import javaposse.jobdsl.plugin.*
+import hudson.slaves.EnvironmentVariablesNodeProperty
 
-job_name = 'system-factory-job-seed'
+jenkins = Jenkins.instance
+
+globalNodeProperties = jenkins.getGlobalNodeProperties()
+envVarsNodePropertyList = globalNodeProperties.getAll(EnvironmentVariablesNodeProperty.class)
+envVars = envVarsNodePropertyList.get(0).getEnvVars();
+
+envVars.each{
+  if (it.key == "JENKINS_SCOPE") {
+    platform_scope = it.value
+  }
+}
+
+job_name = "system-${platform_scope}-job-seed"
 job_description = "Dynamically created by jenkins-setup\nAny changes to this item will be overwritten without notice."
 git_repository = 'https://github.com/alexandruast/platform-inception'
 git_branch = '*/master'
 set_targets = [
-  "factory/jobs/job-dsl/**/*.groovy",
+  "${platform_scope}/jobs/job-dsl/**/*.groovy",
   "common/jobs/job-dsl/group_all/**/*.groovy",
   "common/jobs/job-dsl/group_clusters/**/*.groovy"
 ].join('\n')
-
-jenkins = Jenkins.instance
 
 // Delete existing job if exists
 jenkins.getItems().each {

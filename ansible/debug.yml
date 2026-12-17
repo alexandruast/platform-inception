@@ -1,7 +1,7 @@
 - hosts: all
   gather_facts: no
-  serial: "{{serial_value|default(1)}}"
+  serial: "100%"
 
   roles:
     - role: gather-facts
-    - role: debug
+    - role: kubernetes
