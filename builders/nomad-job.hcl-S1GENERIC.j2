@@ -1,4 +1,4 @@
-#jinja2: lstrip_blocks: "True"
+#jinja2: lstrip_blocks: True
 job "{{lookup('env','SERVICE_NAME')}}" {
   datacenters = {{lookup('env','SERVICE_DATACENTERS')|default('["dc1"]',true)}}
   type = "service"
@@ -11,6 +11,11 @@ job "{{lookup('env','SERVICE_NAME')}}" {
   }
   group "{{lookup('env','SERVICE_NAME')}}" {
     count = {{lookup('env','SERVICE_COUNT')|default(1,true)}}
+    network {
+      port "service" {
+        to = {{lookup('env','SERVICE_LISTEN')|default(8080,true)}}
+      }
+    }
     restart {
       attempts = {{lookup('env','SERVICE_RESTART_ATTEMPTS')|default(3,true)}}
       delay    = "{{lookup('env','SERVICE_RESTART_DELAY')|default('60s',true)}}"
@@ -21,6 +26,7 @@ job "{{lookup('env','SERVICE_NAME')}}" {
       driver = "docker"
       config {
         image = "{{lookup('env','DOCKER_REGISTRY_ADDRESS')}}/{{lookup('env','DOCKER_REGISTRY_PATH')}}/{{lookup('env','SERVICE_NAME')}}:{{lookup('env','BUILD_TAG')}}"
+        ports = ["service"]
         args = [
           {% for item in lookup('env','SERVICE_ARGS')|default('[]',true)|from_json() %}
           "{{item['value']}}",
@@ -30,9 +36,6 @@ job "{{lookup('env','SERVICE_NAME')}}" {
           server_address = "{{lookup('env','DOCKER_REGISTRY_ADDRESS')}}"
           username = "{{lookup('env','REGISTRY_USERNAME')}}"
           password = "{{lookup('env','REGISTRY_PASSWORD')}}"
-        }
-        port_map {
-          service = {{lookup('env','SERVICE_LISTEN')|default(8080,true)}}
         }
         dns_servers = [
           "${attr.unique.network.ip-address}"
@@ -52,10 +55,6 @@ job "{{lookup('env','SERVICE_NAME')}}" {
       }
       resources {
         memory = {{lookup('env','SERVICE_MEMORY')|default(500,true)}}
-        network {
-          mbits = {{lookup('env','SERVICE_MBITS')|default(100,true)}}
-          port "service" {}
-        }
       }
       service {
         tags = [
@@ -76,7 +75,7 @@ job "{{lookup('env','SERVICE_NAME')}}" {
           timeout  = "{{lookup('env','SERVICE_HC_TIMEOUT')|default('4s',true)}}"
           check_restart {
             limit = {{lookup('env','SERVICE_HC_LIMIT')|default(4,true)}}
-            grace = "{{lookup('env','SERVICE_HC_TIMEOUT')|default('90s',true)}}"
+            grace = "{{lookup('env','SERVICE_HC_GRACE')|default('90s',true)}}"
             ignore_warnings = {{lookup('env','SERVICE_HC_IGNORE_WARNINGS')|default('false',true)}}
           }
         }

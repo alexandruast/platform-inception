@@ -110,7 +110,12 @@
     uri:
       url: http://127.0.0.1:8500/v1/status/leader
       status_code: 200
+      return_content: true
+    register: service_leader
+    until: service_leader.content|default('') not in ['', '""']
+    retries: 15
+    delay: 2
     when: not bootstrap_enabled|default(false)
 
-  when: service_mode|default(false)
+  when: service_mode is defined
 

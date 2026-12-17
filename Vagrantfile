@@ -2,21 +2,12 @@
 # vi: set ft=ruby :
 
 ENV["LC_ALL"] = "en_US.UTF-8"
-ENV["VAGRANT_DISABLE_VBOXSYMLINKCREATE"] = "1"
 
-required_plugins = []
+required_plugins = ["vagrant-vmware-desktop"]
 
 ci_admin_pass = "welcome1"
 
-# Network interface to use for services:
-# amazon linux 2 - eth1
-# centos/rhel7 - enp0s8
-# service_network_interface = "enp0s8"
-service_network_interface = "eth1"
-
-box = "bento/centos-7.8"
-# box = "moonphase/amazonlinux2"
-# box = "xianlin/rhel-7"
+box = "bento/rockylinux-10"
 
 ci_origin = {
   :hostname => "origin",
@@ -163,10 +154,10 @@ Vagrant.configure(2) do |config|
     config.vm.define machine[:hostname] do |node|
       node.vm.box = machine[:box]
       node.vm.hostname = machine[:hostname]
-      node.vm.provider "virtualbox" do |vb|
-        vb.linked_clone = true
-        vb.memory = machine[:memory]
-        vb.cpus = machine[:cpus]
+      node.vm.provider "vmware_desktop" do |v|
+        v.linked_clone = true
+        v.vmx["memsize"] = machine[:memory].to_s
+        v.vmx["numvcpus"] = machine[:cpus].to_s
       end  
       node.vm.network "private_network", ip: machine[:ip]
       node.vm.provision "shell", path: "./extras/sandbox-ssh-key.sh", privileged: false
@@ -186,10 +177,10 @@ Vagrant.configure(2) do |config|
     config.vm.define machine[:hostname] do |node|
       node.vm.box = machine[:box]
       node.vm.hostname = machine[:hostname]
-      node.vm.provider "virtualbox" do |vb|
-        vb.linked_clone = true
-        vb.memory = machine[:memory]
-        vb.cpus = machine[:cpus]
+      node.vm.provider "vmware_desktop" do |v|
+        v.linked_clone = true
+        v.vmx["memsize"] = machine[:memory].to_s
+        v.vmx["numvcpus"] = machine[:cpus].to_s
       end  
       node.vm.network "private_network", ip: machine[:ip]
       node.vm.provision "shell", path: "./extras/sandbox-ssh-key.sh", privileged: false
@@ -209,10 +200,10 @@ Vagrant.configure(2) do |config|
     config.vm.define machine[:hostname] do |node|
       node.vm.box = machine[:box]
       node.vm.hostname = machine[:hostname]
-      node.vm.provider "virtualbox" do |vb|
-        vb.linked_clone = true
-        vb.memory = machine[:memory]
-        vb.cpus = machine[:cpus]
+      node.vm.provider "vmware_desktop" do |v|
+        v.linked_clone = true
+        v.vmx["memsize"] = machine[:memory].to_s
+        v.vmx["numvcpus"] = machine[:cpus].to_s
       end  
       node.vm.network "private_network", ip: machine[:ip]
       node.vm.provision "shell", path: "./extras/sandbox-ssh-key.sh", privileged: false
@@ -231,10 +222,10 @@ Vagrant.configure(2) do |config|
   config.vm.define "origin" do |node|
     node.vm.box = ci_origin[:box]
     node.vm.hostname = ci_origin[:hostname]
-    node.vm.provider "virtualbox" do |vb|
-        vb.linked_clone = true
-        vb.memory = ci_origin[:memory]
-        vb.cpus = ci_origin[:cpus]
+    node.vm.provider "vmware_desktop" do |v|
+        v.linked_clone = true
+        v.vmx["memsize"] = ci_origin[:memory].to_s
+        v.vmx["numvcpus"] = ci_origin[:cpus].to_s
     end
     node.vm.network "private_network", ip: ci_origin[:ip]
     node.vm.provision "shell", path: "./extras/sandbox-ssh-key.sh", privileged: false
@@ -248,8 +239,7 @@ Vagrant.configure(2) do |config|
         ci_factory.to_json.to_s,
         ci_prod.to_json.to_s,
         nomad_servers.to_json.to_s,
-        compute_nodes.to_json.to_s,
-        service_network_interface
+        compute_nodes.to_json.to_s
       ]
     end
     node.vm.provision "shell", run: "always" do |s|
@@ -272,14 +262,14 @@ Vagrant.configure(2) do |config|
       end
     end
   end
-  if ARGV[0] == "destroy" or ARGV[0] == "halt" or (ARGV.length > 1 and ARGV[1] == "sandbox")
+  if ARGV[0] == "destroy" or ARGV[0] == "halt" or ARGV.include?("sandbox")
     config.vm.define "sandbox" do |node|
       node.vm.box = sandbox[:box]
       node.vm.hostname = sandbox[:hostname]
-      node.vm.provider "virtualbox" do |vb|
-          vb.linked_clone = true
-          vb.memory = sandbox[:memory]
-          vb.cpus = sandbox[:cpus]
+      node.vm.provider "vmware_desktop" do |v|
+          v.linked_clone = true
+          v.vmx["memsize"] = sandbox[:memory].to_s
+          v.vmx["numvcpus"] = sandbox[:cpus].to_s
       end
       node.vm.network "private_network", ip: sandbox[:ip]
       node.vm.provision "shell", path: "./extras/sandbox-ssh-key.sh", privileged: false
@@ -289,8 +279,7 @@ Vagrant.configure(2) do |config|
         s.privileged = false
         s.args = [
           ci_admin_pass,
-          sandbox[:ip],
-          service_network_interface
+          sandbox[:ip]
         ]
       end
       node.vm.provision "shell", run: "always" do |s|
@@ -311,14 +300,14 @@ Vagrant.configure(2) do |config|
       end
     end
   end
-  if ARGV[0] == "destroy" or ARGV[0] == "halt" or (ARGV.length > 1 and ARGV[1] == "workstation")
+  if ARGV[0] == "destroy" or ARGV[0] == "halt" or ARGV.include?("workstation")
     config.vm.define "workstation" do |node|
       node.vm.box = workstation[:box]
       node.vm.hostname = workstation[:hostname]
-      node.vm.provider "virtualbox" do |vb|
-          vb.linked_clone = true
-          vb.memory = workstation[:memory]
-          vb.cpus = workstation[:cpus]
+      node.vm.provider "vmware_desktop" do |v|
+          v.linked_clone = true
+          v.vmx["memsize"] = workstation[:memory].to_s
+          v.vmx["numvcpus"] = workstation[:cpus].to_s
       end
       node.vm.network "private_network", ip: workstation[:ip]
       node.vm.provision "shell", path: "./extras/sandbox-ssh-key.sh", privileged: false
@@ -327,8 +316,7 @@ Vagrant.configure(2) do |config|
         s.path = "./extras/workstation-bootstrap.sh"
         s.privileged = false
         s.args = [
-          workstation[:ip],
-          service_network_interface
+          workstation[:ip]
         ]
       end
       node.trigger.before :destroy do |trigger|

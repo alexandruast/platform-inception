@@ -3,3 +3,5 @@
 *.stackdump
 *.retry
 cookie
+**/.claude/scratch/
+**/.claude/cache/

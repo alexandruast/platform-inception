@@ -10,21 +10,6 @@ instance = Jenkins.instance
 // println "Disable CLI over remoting"
 // instance.getDescriptor("jenkins.CLI").get().setEnabled(false)
 
-// Disable agent protocols, except for protocol 4
-println "Disable unsafe agent protocols"
-Set<String> agentProtocolsList = ['JNLP4-connect', 'Ping']
-if(!instance.getAgentProtocols().equals(agentProtocolsList)) {
-  instance.setAgentProtocols(agentProtocolsList)
-}
-
-// Disable agent to master security subsystem and dismiss the warning
-println "Disable agent to master security subsystem and dismiss the warning"
-def rule = instance.getExtensionList(jenkins.security.s2m.MasterKillSwitchConfiguration.class)[0].rule
-if(!rule.getMasterKillSwitch()) {
-  rule.setMasterKillSwitch(true)
-}
-instance.getExtensionList(jenkins.security.s2m.MasterKillSwitchWarning.class)[0].disable(true)
-
 println "Enable CSRF protection"
 if(instance.getCrumbIssuer() == null) {
   instance.setCrumbIssuer(new DefaultCrumbIssuer(true))

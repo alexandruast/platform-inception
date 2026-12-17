@@ -36,6 +36,7 @@ readonly ANSIBLE_CHECK_MODE=${ANSIBLE_CHECK_MODE:-false}
 readonly ANSIBLE_TARGET=${ANSIBLE_TARGET}
 readonly ANSIBLE_JUMPHOST=${ANSIBLE_JUMPHOST:-none}
 readonly ANSIBLE_DIR=$(dirname $ANSIBLE_PLAYBOOK)
+if [[ -z "${ANSIBLE_TARGET}" ]]; then echo "[error] ANSIBLE_TARGET is empty"; usage; exit 1; fi
 
 case "${ANSIBLE_TARGET}" in
   127.0.0.1)

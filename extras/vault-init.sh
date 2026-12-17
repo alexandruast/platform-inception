@@ -48,6 +48,13 @@ vault_reset() {
     -d "{\"type\":\"approle\"}" \
     "${VAULT_ADDR}/v1/sys/auth/approle"
   echo "[info] vault enabled approle backend"
+
+  # enable kv v1 backend at secret/
+  curl -Ssf -X POST \
+    -H "X-Vault-Token:${VAULT_ROOT_TOKEN}" \
+    -d "{\"type\":\"kv\",\"options\":{\"version\":\"1\"}}" \
+    "${VAULT_ADDR}/v1/sys/mounts/secret"
+  echo "[info] vault enabled kv backend"
   
   # importing policies
   for policy_name in admin provisioner operations jenkins; do
@@ -74,14 +81,14 @@ vault_reset() {
   echo "[info] vault approles defined"
 
   OPERATIONS_VAULT_TOKEN="$(curl -Ssf -X POST \
-    -H "X-Vault-Token:${VAULT_ADMIN_TOKEN}" \
-    -d "{\"policies\":[\"operations\"]}" \
+    -H "X-Vault-Token:${VAULT_ROOT_TOKEN}" \
+    -d "{\"policies\":[\"operations\"],\"period\":\"96h\"}" \
     "${VAULT_ADDR}/v1/auth/token/create" \
     | jq -re .auth.client_token)"
   
   JENKINS_VAULT_TOKEN="$(curl -Ssf -X POST \
-    -H "X-Vault-Token:${VAULT_ADMIN_TOKEN}" \
-    -d "{\"policies\":[\"jenkins\"]}" \
+    -H "X-Vault-Token:${VAULT_ROOT_TOKEN}" \
+    -d "{\"policies\":[\"jenkins\"],\"period\":\"96h\"}" \
     "${VAULT_ADDR}/v1/auth/token/create" \
     | jq -re .auth.client_token)"
 
@@ -122,11 +129,14 @@ vault_reset() {
     "${VAULT_ADDR}/v1/sys/wrapping/unwrap" \
     | jq -re .data.secret_id)"
   
-  # unwrapping a second time should fail, not using curl -f
-  ! curl -Ss -X POST \
+  # unwrapping a second time must fail, not using curl -f
+  if curl -Ss -X POST \
     -H "X-Vault-Token:${approle_secid_unwrap_token}" \
     "${VAULT_ADDR}/v1/sys/wrapping/unwrap" \
-    | jq -re .data.secret_id >/dev/null
+    | jq -re .data.secret_id >/dev/null; then
+    echo "[error] wrapped secret-id was unwrapped twice"
+    exit 1
+  fi
   
   # get approle token (on the application side)
   approle_token="$(curl -Ssf -X POST \
@@ -170,8 +180,6 @@ vault_reset() {
 }
 
 VAULT_ADDR="$(curl -Ssf ${CONSUL_HTTP_ADDR}/v1/kv/platform/conf/global/vault_addr?raw)"
-
-vault_reset
 
 # Don't use jq -re or curl -f here, because if the result is false it will error out
 vault_init="$(curl -Ss --connect-timeout 4 \

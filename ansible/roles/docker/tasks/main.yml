@@ -3,6 +3,7 @@
   with_first_found:
     - files:
         - "vars/{{ansible_distribution|lower}}.yml"
+        - "vars/{{ansible_os_family|lower}}.yml"
       skip: true
   tags: always
 
@@ -10,22 +11,15 @@
   - name: "docker repository added - rhel/centos"
     get_url:
       url: https://download.docker.com/linux/centos/docker-ce.repo
-      dest: /etc/yum.repos.d/docer-ce.repo
+      dest: /etc/yum.repos.d/docker-ce.repo
     become: true
-    when: ansible_distribution|lower == 'redhat' or ansible_distribution|lower == 'centos'
-  
-  - name: "docker repository added - amazon"
-    shell: "amazon-linux-extras enable docker"
-    become: true
-    when: ansible_distribution|lower == 'amazon'
+    when: ansible_distribution|lower != 'amazon'
 
   - name: "docker packages installed"
     package:
-      name: "{{item}}"
+      name: "{{docker_packages}}"
       state: present
     become: true
-    with_items:
-      - "{{docker_packages}}"
   
   when: not skip_install|default(false)
 
@@ -73,6 +67,30 @@
   become: true
   register: daemon_config
 
+- name: "/etc/systemd/system/docker.service.d dir created"
+  file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    mode: 0755
+  become: true
+
+# the packaged unit passes -H fd://, which conflicts with "hosts" in daemon.json
+- name: "service drop-in updated"
+  copy:
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/dockerd --containerd=/run/containerd/containerd.sock
+    dest: /etc/systemd/system/docker.service.d/hosts.conf
+    mode: 0644
+  become: true
+  register: service_dropin
+
+- name: "systemd daemon reload"
+  systemd: daemon_reload=yes
+  become: true
+  when: service_dropin is changed
+
 - name: "service enabled"
   systemd:
     name: docker
@@ -92,5 +110,6 @@
     state: restarted
   become: true
   when: (docker_group is changed
-        or daemon_config is changed)
+        or daemon_config is changed
+        or service_dropin is changed)
         and not service_started is changed

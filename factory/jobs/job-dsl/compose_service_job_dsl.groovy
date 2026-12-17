@@ -51,7 +51,7 @@ environments.each { environment, categories ->
             scm {
               git {
                 remote { url(repo) }
-                branches('devel')
+                branches('master')
                 scriptPath("common/jobs/scm/compose-service-pipeline.groovy")
                 extensions {
                   cleanBeforeCheckout()

@@ -1,14 +1,11 @@
 workstation_shell: /bin/zsh
 zshrc_conf: .zshrc
 
-workstation_system_pips:
-  - pip
-
 workstation_user_pips:
   - awscli
 
 workstation_git:
-  - download_url: https://github.com/robbyrussell/oh-my-zsh.git
+  - download_url: https://github.com/ohmyzsh/ohmyzsh.git
     dest: "{{ansible_env.HOME}}/.oh-my-zsh"
 
   - download_url: https://github.com/pyenv/pyenv.git
@@ -20,5 +17,5 @@ workstation_git:
   - download_url: https://github.com/rbenv/ruby-build.git
     dest: "{{ansible_env.HOME}}/.rbenv/plugins/ruby-build"
 
-  - download_url: https://github.com/gcuisinier/jenv.git
+  - download_url: https://github.com/jenv/jenv.git
     dest: "{{ansible_env.HOME}}/.jenv"

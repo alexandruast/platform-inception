@@ -37,7 +37,7 @@ node {
         source .jenkins_env
         SSH_OPTS='-o LogLevel=error -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes'
         source ./${JENKINS_SCOPE}/.scope
-        ssh $SSH_OPTS ${SSH_TARGET} "sudo yum -q -y install python libselinux-python"
+        ssh $SSH_OPTS ${SSH_TARGET} "sudo dnf -q -y install python3 python3-libselinux"
         ./apl-wrapper.sh ansible/target-${JENKINS_SCOPE}-jenkins.yml
       '''
     }

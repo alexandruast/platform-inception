@@ -1,0 +1,2 @@
+java_package: java-25-openjdk-headless
+java_binary:  /usr/lib/jvm/java-25-openjdk/bin/java

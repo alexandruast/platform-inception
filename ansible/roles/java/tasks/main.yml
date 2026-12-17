@@ -1,0 +1,13 @@
+- name: "{{java_package}} package installed"
+  package:
+    name: "{{java_package}}"
+    state: present
+  become: true
+
+- name: "select default java version"
+  alternatives:
+    name: java
+    link: /usr/bin/java
+    path: "{{java_binary}}"
+  register: java_installed
+  become: true

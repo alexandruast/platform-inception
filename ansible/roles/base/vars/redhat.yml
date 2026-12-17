@@ -1,9 +1,11 @@
 base_packages:
+  - acl
   - bash
   - bc
   - ca-certificates
   - curl
   - bind-utils
+  - chrony
   - ethtool
   - git
   - logrotate
@@ -11,14 +13,13 @@ base_packages:
   - mc
   - NetworkManager
   - net-tools
-  - ntp
   - procps
   - psmisc
   - sysstat
   - tcpdump
   - telnet
   - unzip
-  - vim
+  - vim-enhanced
   - yum-utils
 
 base_services:
@@ -26,5 +27,4 @@ base_services:
   - NetworkManager
 
 disabled_services:
-  - ntpd
   - firewalld

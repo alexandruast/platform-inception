@@ -12,15 +12,6 @@
   with_items:
     - "{{workstation_packages}}"
 
-- name: "system pips installed and upgraded"
-  pip:
-    name: "{{item}}"
-    extra_args: --upgrade
-  become: true
-  with_items:
-    - "{{workstation_system_pips}}"
-  tags: pip
-
 - name: "user pips installed and upgraded"
   pip:
     name: "{{item}}"

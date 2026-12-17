@@ -46,10 +46,10 @@ NOMAD_FILE="${WORKSPACE}/${CHECKOUT_DIR}/nomad-job.hcl"
 
 echo "[info] validating nomad job file..."
 
-nomad validate \
+nomad job validate \
   "${NOMAD_FILE}"
 
-nomad run \
+nomad job run \
   -output "${NOMAD_FILE}" > "${WORKSPACE}/${CHECKOUT_DIR}/nomad-job.json"
 
 if [[ "${BUILD_TAG}" == "${CURRENT_BUILD_TAG}" ]]; then
@@ -57,7 +57,7 @@ if [[ "${BUILD_TAG}" == "${CURRENT_BUILD_TAG}" ]]; then
   exit 0
 fi
 
-trap 'docker-compose -f "${COMPOSE_FILE}" --project-name "${SERVICE_NAME}-${BUILD_TAG}" down -v --rmi all --remove-orphans' EXIT
+trap 'docker compose -f "${COMPOSE_FILE}" --project-name "${SERVICE_NAME}-${BUILD_TAG}" down -v --rmi all --remove-orphans' EXIT
 
 docker login "${DOCKER_REGISTRY_ADDRESS}" \
   --username="${REGISTRY_USERNAME}" \
@@ -65,18 +65,18 @@ docker login "${DOCKER_REGISTRY_ADDRESS}" \
 
 echo "[info] building docker images..."
 
-docker-compose \
+docker compose \
   -f "${COMPOSE_FILE}" \
   --project-name "${SERVICE_NAME}-${BUILD_TAG}" \
-  --no-ansi \
+  --ansi never \
   build --no-cache
 
 echo "[info] pushing docker images..."
 
-docker-compose \
+docker compose \
   -f "${COMPOSE_FILE}" \
   --project-name "${SERVICE_NAME}-${BUILD_TAG}" \
-  --no-ansi \
+  --ansi never \
   push
 
 curl -Ssf -X PUT \

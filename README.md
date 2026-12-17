@@ -8,13 +8,13 @@ vagrant up sandbox
 WARNING - Vagrant images might get old/obsolete, OS updating and ethernet devices name changes is not in the scope of this platform. Update boxes manually if there are errors related to installed packages or network adapter naming:
 ```
 vagrant ssh sandbox
-sudo yum update
+sudo dnf update
 CRTL+D(exit ssh session)
 vagrant reload sandbox --provision
 ```
 
 #### System requirements
-* Vagrant - latest release
+* Vagrant - latest release, with VMware Workstation (Pro) / Fusion, the Vagrant VMware Utility and the `vagrant-vmware-desktop` plugin (installed on first run)
 * 12GB RAM to run full platform: `vagrant up`
 * 6GB RAM to run sandbox environment: `vagrant up sandbox`
 
@@ -42,7 +42,7 @@ Sandbox infrastructure (Nomad, Consul, Vault, Fabio) is provisioned from Factory
 * Instantly run a sandbox environment with Vagrant
 * Infrastructure automation using Jenkins jobs - software updates, provisioning, periodic tasks
 * Jenkins is not a critical service anymore (can be reprovisioned within minutes)
-* CentOS7, Amazon Linux 7, RHEL 7 - all supported also in Vagrant
+* Rocky Linux 10 (Vagrant box `bento/rockylinux-10`); other EL10 distributions should work but are untested
 
 #### ToDo
 * use system scheduler when deployments are implemented in nomad
@@ -172,6 +172,11 @@ gradle sonarqube -Dsonar.host.url=http://sonar.service.consul:9999/sonar -Dsonar
 
 To run a specific ansible playbook on workstation, use:
 ```
-cd /vagrant && ANSIBLE_TARGET="127.0.0.1" ANSIBLE_EXTRAVARS="{'service_bind_ip':'192.168.169.254','service_network_interface':'enp0s8'}" ./apl-wrapper.sh ansible/debug.yml
+cd /vagrant && ANSIBLE_TARGET="127.0.0.1" ANSIBLE_EXTRAVARS="{'service_bind_ip':'192.168.169.254'}" ./apl-wrapper.sh ansible/debug.yml
+```
+
+End-to-end test of the sandbox provisioning in a Rocky Linux 10 container (Git Bash or Linux, needs docker):
+```
+bash .claude/tests/20261217-el10-update.sh all
 ```
 

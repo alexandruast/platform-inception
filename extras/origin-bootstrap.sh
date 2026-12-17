@@ -10,7 +10,6 @@ ci_factory_json=$3
 ci_prod_json=$4
 server_nodes_json=$5
 compute_nodes_json=$6
-service_network_interface=$7
 
 SSH_CONTROL_SOCKET="/tmp/ssh-control-socket-$(uuidgen)"
 trap 'sudo ssh -S "${SSH_CONTROL_SOCKET}" -O exit vagrant@${!ip_addr_var:-192.0.2.255}' EXIT
@@ -100,7 +99,7 @@ nomad_compute_deploy() {
     ANSIBLE_SERVICE='nomad' \
     ANSIBLE_SCOPE='compute' \
     ANSIBLE_TARGET="$(echo ${compute_nodes_json} | jq -re .[].ip | tr '\n' ',' | sed -e 's/,$/\n/')" \
-    ANSIBLE_EXTRAVARS="{'force_setup':${force_setup},'serial_value':'100%','ansible_user':'vagrant','dnsmasq_resolv':'supersede','dns_servers':['/consul/${server1_ip}','/consul/${server2_ip}','8.8.8.8','8.8.4.4'],'service_bind_ip':'{{ansible_host}}','service_network_interface':'${service_network_interface}'}" \
+    ANSIBLE_EXTRAVARS="{'force_setup':${force_setup},'serial_value':'100%','ansible_user':'vagrant','dnsmasq_resolv':'supersede','dns_servers':['/consul/${server1_ip}','/consul/${server2_ip}','8.8.8.8','8.8.4.4'],'service_bind_ip':'{{ansible_host}}'}" \
     ./jenkins-query.sh \
     ./common/jobs/build-ansible-target-provision-job.groovy
 }
@@ -124,17 +123,13 @@ join_cluster_members() {
   ssh ${SSH_OPTS} ${server1_ip} "NOMAD_ADDR=http://${server1_ip}:4646 nomad server join ${server2_ip}"
 }
 
-install_jq() {
-  sudo curl -LSs https://github.com/stedolan/jq/releases/download/jq-1.6/jq-linux64 -o /usr/local/bin/jq \
-  && sudo chmod +x /usr/local/bin/jq
-}
-
-install_pip() {
-  curl -LSs "https://bootstrap.pypa.io/get-pip.py" | sudo python
-}
-
 install_ansible() {
-  sudo pip install ansible==2.7.5
+  sudo python3.14 -m pip install -q ansible==15.1.0
+}
+
+install_jq() {
+  sudo curl -LSsf https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64 -o /usr/local/bin/jq \
+  && sudo chmod +x /usr/local/bin/jq
 }
 
 # Overwrites Origin-Jenkins ssh key pair, created by Ansible in previous steps
@@ -153,9 +148,8 @@ overwrite_factory_prod_jenkins_keypair() {
   done
 }
 
-sudo yum -q -y install python libselinux-python
+sudo dnf -q -y install python3.14 python3.14-pip python3-libselinux
 
-which pip >/dev/null || install_pip
 which ansible >/dev/null || install_ansible
 which jq >/dev/null || install_jq
 
@@ -169,12 +163,14 @@ cd /vagrant/
 
 curr_ansible_dir_md5="$(tar --mtime='1970-01-01' -cf - -C /vagrant/ansible ./ | md5sum | cut -d' ' -f1)"
 
-# if ansible dir content changed, force_setup is true
+# if ansible dir content changed or is unknown, force_setup is true
 if [[ -f "/tmp/ansible-dir-md5" ]]; then
   prev_ansible_dir_md5="$(cat /tmp/ansible-dir-md5 | head -1 | cut -d' ' -f1)"
   if [[ "${curr_ansible_dir_md5}" != "${prev_ansible_dir_md5}" ]]; then
     force_setup='true'
   fi
+else
+  force_setup='true'
 fi
 
 setup_origin_jenkins

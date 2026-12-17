@@ -1,4 +1,4 @@
-#jinja2: lstrip_blocks: "True"
+#jinja2: lstrip_blocks: True
 {
   "dns": [
     {% if service_bind_ip is defined %}
@@ -11,7 +11,8 @@
   ],
   "hosts": [
     {% if docker_host is defined %}
-    "{{docker_host}}"
+    "{{docker_host}}",
     {% endif %}
+    "unix:///var/run/docker.sock"
   ]
 }

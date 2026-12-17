@@ -7,7 +7,7 @@ After=network-online.target setenv.service
 User={{service_user}}
 Group={{service_group}}
 Restart=always
-{% for key, value in service_env.iteritems() %}
+{% for key, value in service_env.items() %}
 Environment={{key}}={{value}}
 {% endfor %}
 ExecStart={{service_exec}} {{service_args}}

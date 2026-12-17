@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+set -eEo pipefail
+trap 'RC=$?; echo [error] exit code $RC running $BASH_COMMAND; exit $RC' ERR
 
 BUILDERS_ABSOLUTE_DIR="$(cd "$(dirname $0)" && pwd)"
 
@@ -12,7 +14,7 @@ ansible-playbook -i 127.0.0.1, \
 source "${WORKSPACE}/.build-env"
 
 if [[ -f "${WORKSPACE}/.build-secrets" ]]; then shred -u "${WORKSPACE}/.build-secrets"; fi
-for secret_key in $(echo "${VAULT_SECRETS:-}" | jq -re .[] | tr '\n' ' ' | sed -e 's/ $/ /'); do
+for secret_key in $(echo "${VAULT_SECRETS:-}" | jq -r '.[]' | tr '\n' ' ' | sed -e 's/ $/ /'); do
   echo "[info] retrieving secret ${secret_key^^} from vault..."
   secret_value="$(curl -Ssf -X GET \
     -H "X-Vault-Token:${VAULT_TOKEN}" \

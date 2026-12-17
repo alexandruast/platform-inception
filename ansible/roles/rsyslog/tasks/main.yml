@@ -1,3 +1,9 @@
+- name: "rsyslog package present"
+  package:
+    name: rsyslog
+    state: present
+  become: true
+
 - name: "rsyslog config is in place"
   copy:
     src: "{{item}}"

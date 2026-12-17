@@ -3,7 +3,7 @@
   serial: "{{serial_value|default(1)}}"
 
   vars:
-    - repos_enabled: true
+    repos_enabled: true
 
   tasks:
     - include_role:

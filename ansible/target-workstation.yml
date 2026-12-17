@@ -2,7 +2,7 @@
   gather_facts: no
 
   vars:
-    - repos_enabled: true
+    repos_enabled: true
 
   roles:
     - role: alive
@@ -20,7 +20,6 @@
         - "8.8.4.4"
     - role: ansible
     - role: docker
-    - role: docker-compose
     - role: pumba
     - role: jq
     - role: consul

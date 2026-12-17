@@ -1,5 +1,5 @@
 service_name:     nomad
-service_version:  0.8.6
+service_version:  2.1.1
 service_user:     "{{service_name}}"
 service_group:    "{{service_name}}"
 service_data_dir: "/usr/local/share/{{service_name}}"
@@ -8,6 +8,10 @@ service_env: {
   GOMAXPROCS:     "${GOMAXPROCS:-4}"
 }
 service_meta: {}
+# interface that holds service_bind_ip; replaces the per-box interface name passed in by the bootstrap scripts
+service_network_interface: "{{ ansible_interfaces | map('regex_replace', '-', '_') | map('extract', ansible_facts)
+  | selectattr('ipv4', 'defined') | selectattr('ipv4.address', 'equalto', service_bind_ip|default('127.0.0.1'))
+  | map(attribute='device') | first | default('lo') }}"
 service_exec:     "/usr/local/bin/{{service_name}}"
 service_args_def: "agent -config={{service_conf_dir}}"
 service_args_dev: "agent -dev -network-interface={{service_network_interface|default('lo')}}"

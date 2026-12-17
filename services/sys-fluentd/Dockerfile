@@ -1,6 +1,8 @@
-FROM fluent/fluentd:v1.2-debian
+FROM fluent/fluentd:v1.20-debian-1
 
-ENV DEBIAN_FRONTEND noninteractive
+USER root
+
+ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get -qq update \
 && apt-get -qq install --no-install-recommends curl unzip ca-certificates

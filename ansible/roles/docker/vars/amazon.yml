@@ -1,4 +1,2 @@
 docker_packages:
-  - device-mapper-persistent-data
-  - lvm2
-  - docker-18.06.1ce-5.amzn2
+  - docker

@@ -1,6 +1,14 @@
+- name: "fonts present"
+  package:
+    name:
+      - fontconfig
+      - dejavu-sans-fonts
+    state: present
+  become: true
+
 - name: "service binaries downloaded and installed"
   get_url:
-    url:  "http://mirrors.jenkins.io/war-stable/{{service_version}}/jenkins.war"
+    url:  "https://get.jenkins.io/war-stable/{{service_version}}/jenkins.war"
     dest: "{{artifacts_dir}}/{{service_name}}-{{service_version}}.war"
     force: no
   register: service_archive
@@ -128,9 +136,7 @@
   become: true
   when: (systemd_config is changed
     or service_binary is changed
-    or service_config is changed
     or docker_group is changed
-    or oracle_java_installed.changed|default(false)
-    or openjdk_java_installed.changed|default(false))
+    or java_installed.changed|default(false))
     and not service_started is changed
 

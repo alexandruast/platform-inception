@@ -43,7 +43,7 @@ installPlugins.each {
 // Uninstalling unused plugins
 pm.plugins.each { plugin ->
   if (! plugin.isEnabled()) {
-    println "Uninstalling ${it}"
+    println "Uninstalling ${plugin}"
     plugin.doDoUninstall()
   }
 }

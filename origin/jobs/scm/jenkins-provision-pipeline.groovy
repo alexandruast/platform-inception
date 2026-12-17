@@ -15,7 +15,7 @@ node {
         trap 'RC=$?; echo [error] exit code $RC running $BASH_COMMAND; exit $RC' ERR
         trap 'ssh -S ssh-control-socket -O exit ${ANSIBLE_TARGET}' EXIT
         SSH_OPTS='-o LogLevel=error -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ExitOnForwardFailure=yes'
-        ssh ${SSH_OPTS} ${ANSIBLE_TARGET} "sudo yum -q -y install python libselinux-python"
+        ssh ${SSH_OPTS} ${ANSIBLE_TARGET} "sudo dnf -q -y install python3 python3-libselinux"
         source ./${TARGET_JENKINS_SCOPE}/.scope
         ./apl-wrapper.sh ansible/target-${TARGET_JENKINS_SCOPE}-jenkins.yml
         tunnel_port=$(perl -e 'print int(rand(999)) + 58000')

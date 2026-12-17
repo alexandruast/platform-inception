@@ -3,8 +3,8 @@
   serial: "{{serial_value|default(1)}}"
 
   vars:
-    - repos_enabled: true
-    - force_setup: true
+    repos_enabled: true
+    force_setup: true
 
   tasks:
     - include_role:
@@ -36,7 +36,7 @@
           name: jq
 
       - include_role:
-          name: td-agent-bit
+          name: fluent-bit
 
       - include_role:
           name: rsyslog
@@ -62,9 +62,7 @@
         name: terragrunt
 
     - include_role:
-        name: java8-jre
-      vars:
-        java_provider: openjdk
+        name: java
 
     - include_role:
         name: jenkins

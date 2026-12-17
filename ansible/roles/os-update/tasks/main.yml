@@ -1,5 +1,5 @@
 - name: "packages updated"
-  yum: name=* state=latest update_cache=true
+  dnf: name=* state=latest update_cache=true
   become: true
   
 - name: "reboot required check"

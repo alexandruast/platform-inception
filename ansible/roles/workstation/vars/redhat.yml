@@ -1,12 +1,11 @@
 workstation_packages:
   - automake
-  - git-extras
   - gcc
   - gcc-c++
   - kernel-devel
   - make
-  - mysql
-  - python-netaddr
-  - python-pip
+  - mysql8.4
+  - python3-netaddr
+  - python3-pip
   - socat
   - zsh

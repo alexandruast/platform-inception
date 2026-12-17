@@ -83,7 +83,7 @@ while :; do
   case "${DEPLOYMENT_STATUS}" in
     successful)
       curl -Ssf -X PUT \
-        -d "${CURRENT_BUILD_TAG}" \
+        -d "$(git rev-parse --short HEAD)" \
         ${CONSUL_HTTP_ADDR}/v1/kv/platform/data/${PLATFORM_ENVIRONMENT}/${SERVICE_CATEGORY}/${SERVICE_NAME}/current_deploy_tag >/dev/null
       exit 0
     ;;

@@ -19,7 +19,8 @@ echo "${scope}-jenkins is online: ${JENKINS_ADDR} ${JENKINS_ADMIN_USER}:${JENKIN
 
 # setting up port forwarding rules
 sudo sysctl -w net.ipv4.conf.all.route_localnet=1 >/dev/null
-sudo iptables -t nat -A PREROUTING -p tcp --dport 4646 -j DNAT --to-destination 127.0.0.1:4646
+sudo iptables -t nat -C PREROUTING -p tcp --dport 4646 -j DNAT --to-destination 127.0.0.1:4646 2>/dev/null \
+  || sudo iptables -t nat -A PREROUTING -p tcp --dport 4646 -j DNAT --to-destination 127.0.0.1:4646
 
 # setting up consul
 export CONSUL_HTTP_ADDR="http://consul.service.consul:8500"

@@ -3,8 +3,8 @@
   serial: "{{serial_value|default(1)}}"
 
   vars:
-    - repos_enabled: true
-    - force_setup: true
+    repos_enabled: true
+    force_setup: true
 
   tasks:
     - include_role:
@@ -44,7 +44,7 @@
           name: rsyslog
 
       - include_role:
-          name: td-agent-bit
+          name: fluent-bit
 
       - include_role:
           name: setup-completed
@@ -59,9 +59,6 @@
 
     - include_role:
         name: docker
-
-    - include_role:
-        name: docker-compose
 
     - include_role:
         name: consul
@@ -88,9 +85,7 @@
         name: terragrunt
     
     - include_role:
-        name: java8-jre
-      vars:
-        java_provider: openjdk
+        name: java
 
     - include_role:
         name: jenkins

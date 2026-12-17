@@ -50,6 +50,5 @@ dslBuilder.setLookupStrategy(LookupStrategy.JENKINS_ROOT)
 
 job.createTransientActions()
 job.getBuildersList().add(dslBuilder)
-job.getPublishersList().add(dslBuilder)
 
 job.save()

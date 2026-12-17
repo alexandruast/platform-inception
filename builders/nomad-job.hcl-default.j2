@@ -1,4 +1,4 @@
-#jinja2: lstrip_blocks: "True"
+#jinja2: lstrip_blocks: True
 job "{{lookup('env','SERVICE_NAME')}}" {
   datacenters = {{lookup('env','SERVICE_DATACENTERS')|default('["dc1"]',true)}}
   type = "service"
@@ -32,9 +32,6 @@ job "{{lookup('env','SERVICE_NAME')}}" {
       }
       resources {
         memory = {{lookup('env','SERVICE_MEMORY')|default(100,true)}}
-        network {
-          mbits = {{lookup('env','SERVICE_MBITS')|default(100,true)}}
-        }
       }
       service {
         name = "{{lookup('env','SERVICE_NAME')|default(lookup('env','SERVICE_NAME'),true)}}"

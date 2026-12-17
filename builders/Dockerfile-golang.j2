@@ -1,7 +1,7 @@
-FROM golang:alpine as BUILDER
+FROM golang:1.27-alpine AS BUILDER
 WORKDIR /go/src/{{lookup('env','SERVICE_NAME')}}
 COPY . .
-RUN go build ./
+RUN [ -f go.mod ] || go mod init {{lookup('env','SERVICE_NAME')}}; go build -o {{lookup('env','SERVICE_NAME')}} ./
 
 FROM scratch
 COPY --from=BUILDER /go/src/{{lookup('env','SERVICE_NAME')}}/{{lookup('env','SERVICE_NAME')}} /usr/local/bin/{{lookup('env','SERVICE_NAME')}}

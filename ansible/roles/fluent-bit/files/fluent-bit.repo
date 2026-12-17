@@ -1,0 +1,6 @@
+[fluent-bit]
+name = Fluent Bit
+baseurl = https://packages.fluentbit.io/centos/10/
+gpgcheck=1
+gpgkey=https://packages.fluentbit.io/fluentbit.key
+enabled=1

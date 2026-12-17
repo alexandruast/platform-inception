@@ -4,7 +4,14 @@
     state: absent
   become: true
 
+- name: "python3.14-pip package installed"
+  package:
+    name: python3.14-pip
+    state: present
+  become: true
+
 - name: "{{ansible_pip_package}} pip package installed"
   pip:
     name: "{{ansible_pip_package}}"
+    executable: pip3.14
   become: true

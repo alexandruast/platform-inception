@@ -15,7 +15,9 @@ leave_on_terminate = true
 {% if service_mode == 'server' %}
 bootstrap_expect = 2
 server = true
-ui = true
+ui_config {
+  enabled = true
+}
 
 {% elif service_mode == 'client' %}
 retry_join = [
