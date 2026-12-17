@@ -193,6 +193,11 @@ To run a specific ansible playbook on workstation, use:
 cd /vagrant && ANSIBLE_TARGET="127.0.0.1" ANSIBLE_EXTRAVARS="{'service_bind_ip':'192.168.169.254'}" ./apl-wrapper.sh ansible/debug.yml
 ```
 
+Read-only status of the lab from the host (running VMs, last vagrant run, Jenkins jobs, Nomad, Consul, sandbox routes, repos):
+```
+bash .claude/tools/status.sh
+```
+
 End-to-end test of the sandbox provisioning in a Rocky Linux 10 container (Git Bash or Linux, needs docker, internet and platform-conf checked out next to this repo):
 ```
 bash .claude/tests/20261217-el10-update.sh all

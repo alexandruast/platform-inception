@@ -1,5 +1,27 @@
 GOAL: follow-up on platform-inception/platform-conf: workstation docker API, dead code, VM memory sizes, remaining review items (#6 #8 #12 #14 #22 #26 #27)
-STATE: done; inception, conf and yaml-to-consul pushed; sandbox VM running, all 7 services deployed
+STATE: done; 104eb85 (syslog udp, fabio urls + ui ro) applied by provision run #4 (exit 0, 1852s); syslog-udp, fabio-urls, nomad-alloc-mounts live tests pass; 7 platform VMs up, sandbox halted
+GOTCHAS: after the udp switch setroubleshootd drains its AVC backlog for 30+ min (server1 still at it); its journal flood trips rsyslog imjournal ratelimit (20000/600s) and drops lines meanwhile
+GOTCHAS: server1 (1 GB) shows kswapd0 busy; consul+nomad+setroubleshootd squeeze it
+OPEN: halt the 7 platform VMs? commit status.sh + README line + HANDOFF? commit/push yaml-to-consul base update (.claude/cache/yaml-to-consul)?
+DONE: run #3 exit 0 (2303s), all jobs SUCCESS, nomad-alloc-mounts live test passes (2 clients ready), consul no critical
+DONE: node2 rsyslog/fluent-bit hand-edited to udp 514 before the commit (same content as 104eb85): no new AVCs, logger line reached fluentd as syslog.0
+GOTCHAS: Fabio 1.8 defaults ui.access=no (only /health on 9998); fluentd logs "failed to emit fluentd's log event ... NameError" (not investigated)
+DONE: found: SELinux denies rsyslogd write to /tmp/fluent-bit.sock (tmp_t, ansible/roles/rsyslog/files/rsyslog.d/99-forward.conf); each denial is logged and forwarded again: 23-43k denials/10min per VM, setroubleshootd up to 89% CPU, 760MB on origin
+DONE: found: Fabio runs on node2 (192.168.169.192:9998 answers), origin-always.sh prints Fabio URLs at server1 (no answer there)
+DONE: run #2 (log -2): jenkins-prod-provision #2 hung in jenkins-query is-online probe curl (no --max-time, request caught by Jenkins restart); fix b8cdc6d pushed, test 20261217-jenkins-probe-timeout.sh
+DONE: run #1 (log -1) failed on DNS during the host Wi-Fi drop
+DONE: first platform run exit 1 (4384s): nomad-compute #1 failed, nomad client as user nomad could not mkdir /usr/local/share/alloc_mounts (Nomad 2.x default <data_dir>/../alloc_mounts)
+DONE: fix 1e6963f pushed: client alloc_mounts_dir = {{service_data_dir}}/alloc_mounts (action/test 20261217-nomad-alloc-mounts); verified by hand on node1 as user nomad
+DONE: sonar-to-influxdb images-build #1 SUCCESS (image runs -h); code uses pre-8.x Sonar API (token header 401, componentId, component id), never run by any job
+DONE: yaml-to-consul python 3.15-alpine + consul 2.1.1 + PyYAML 6.0.5 applied in .claude/cache/yaml-to-consul, NOT committed; tests -base, -build, -safe-load pass
+DONE: README rewritten by a subagent; HEAD 67ba709 "--wip-- [skip ci]" (not by this session) holds README + yaml-to-consul-base scripts, on origin/master
+DONE: .claude/tools/status.sh added (README Scripts line)
+GOTCHAS: host Wi-Fi drops ~1s after an RDP login from the Mac (per-user Etaj_5G profile; another session converted it): provision origin #1 rerun failed on DNS 21:04-21:08 local, not a code bug
+GOTCHAS: vagrant starts VMs headless; open each in Workstation (user wants VM windows): vmware.exe "<vmx from vmrun list>"; one vmware-vmx.exe per running VM
+GOTCHAS: system-cron-hourly-maintenance last build FAILURE on origin, factory, prod and sandbox Jenkins (not investigated)
+NEXT:
+1. watch provision origin to EXIT; then bash .claude/tests/20261217-nomad-alloc-mounts.sh live and bash .claude/tools/status.sh
+2. ask: commit + push yaml-to-consul base update, then images-build in sandbox
 DONE: deployed be-go-demo, influxdb, grafana, be-java-echo #2, sonar7 #2; echo/grafana/sonar via fabio :9999 and influxdb :8086 answer from host
 DONE: platform-conf pushed: be-java-echo scm_branch */main (action 20261217-echo-branch), sys-sonar7 heap caps + hc grace 300s (action 20261217-sonar-memory)
 DONE: sonar measured: default heaps peak 2792 MB (OOM at 2000); capped heaps ~1.8 GB anon, starts in ~110s; /sonar/health returns 200

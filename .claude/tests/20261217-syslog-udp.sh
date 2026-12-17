@@ -2,6 +2,8 @@
 # rsyslog forwards to fluent-bit over UDP 127.0.0.1:514; no unix socket left anywhere.
 # live: on every running platform VM, no SELinux denial since rsyslog last started, fluent-bit listens on 514,
 #       and a logger line reaches fluentd (sys-fluentd file output on node1/node2).
+#       Denials in rsyslog's start second are skipped: the stopping process logs them.
+#       Right after the switch, setroubleshootd's backlog can trip imjournal's rate limit (20000/600s) and drop the logger line.
 # Run: bash .claude/tests/20261217-syslog-udp.sh [live]
 set -uo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -23,7 +25,7 @@ if [[ "${1:-}" == "live" ]]; then
   vms="$("/c/Program Files/VMware/VMware Workstation/vmrun.exe" list | sed -n 's|.*\\machines\\\([^\\]*\)\\vmware_desktop.*|\1|p')"
   for m in ${vms}; do
     r="$(cd "${root}" && vagrant ssh "${m}" -c "since=\$(systemctl show rsyslog -p ActiveEnterTimestamp --value); \
-      t=\$(date -d \"\$since\" +%s); n=\$(sudo awk -v t=\"\$t\" -F'[(.]' '/avc:  denied/ && \$2+0 >= t' /var/log/audit/audit.log | wc -l); \
+      t=\$(date -d \"\$since\" +%s); n=\$(sudo awk -v t=\"\$t\" -F'[(.]' '/avc:  denied/ && \$2+0 > t' /var/log/audit/audit.log | wc -l); \
       l=\$(sudo ss -lunp | grep -c '127.0.0.1:514 .*fluent-bit'); logger -t ${tag} \$(hostname); echo \"avc=\$n listen=\$l\"" 2>/dev/null | tr -d '\r' | tail -1)"
     [[ "${r}" == "avc=0 listen=1" ]] && ok "${m}: no denials since rsyslog start, fluent-bit on 514" || bad "${m}: ${r}"
   done
