@@ -19,6 +19,7 @@ server {
 {% elif service_mode == 'client' %}
 client {
   enabled = true
+  alloc_mounts_dir = "{{service_data_dir}}/alloc_mounts"
   {% if service_bind_ip is defined %}
   network_interface = "{{service_network_interface}}"
   {% endif %}
