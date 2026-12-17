@@ -1,5 +1,8 @@
 GOAL: follow-up on platform-inception/platform-conf: workstation docker API, dead code, VM memory sizes, remaining review items (#6 #8 #12 #14 #22 #26 #27)
-STATE: done; pushed inception 961a6d1, conf 1c527ae, yaml-to-consul 15a9b06 + c7b6fde; sandbox VM up, fully provisioned, left running
+STATE: done; inception, conf and yaml-to-consul pushed; sandbox VM running, all 7 services deployed
+DONE: deployed be-go-demo, influxdb, grafana, be-java-echo #2, sonar7 #2; echo/grafana/sonar via fabio :9999 and influxdb :8086 answer from host
+DONE: platform-conf pushed: be-java-echo scm_branch */main (action 20261217-echo-branch), sys-sonar7 heap caps + hc grace 300s (action 20261217-sonar-memory)
+DONE: sonar measured: default heaps peak 2792 MB (OOM at 2000); capped heaps ~1.8 GB anon, starts in ~110s; /sonar/health returns 200
 DONE: images-build #3 (tests ran, pushed platformdemo/sys-py-yaml-to-consul:c7b6fde), consul-data-import #3 SUCCESS (70 records)
 DONE: vagrant provision sandbox: images-build #2, consul-data-import #2, fluentd/fabio deploys SUCCESS; nomad sys-fabio, sys-fluentd running
 DONE: data-import root cause: yaml-to-consul kvstore.py yaml.load() without Loader on PyYAML 6 (requirements unpinned); safe_load fix pushed (15a9b06), test 20261217-yaml-safe-load.sh
@@ -9,7 +12,8 @@ DONE: e2e provision/always/checks/images/confimages pass; remaining-fixes static
 DONE: measured RSS (sandbox container): Jenkins -Xmx800m 514 MB (live heap 83, non-heap 104), vault 503 (386 file), consul 111, nomad 107, dockerd+containerd 138
 DONE: workstation-bootstrap passes in a Rocky 10 container (bash .claude/tests/20261217-epel-key.sh workstation)
 DONE: host: plugin vagrant-vmware-desktop 3.0.5; HKLM\SOFTWARE\WOW6432Node\VMware, Inc. created (Core value + VMware Workstation key copy); VagrantVMware running
-DONE: box bento/rockylinux-10 v202512.01.0 added; sandbox VM running (Workstation window open)
+DONE: box bento/rockylinux-10 v202512.01.0 added
+GOTCHAS: Git Bash grep -c $'\r$' returns 0 on some CRLF files; count with tr -cd '\r' | wc -c instead
 GOTCHAS: compose builds use BuildKit, which skips yaml-to-consul's BUILDER stage (tests) since the final stage doesn't copy from it; a green image build proves nothing
 DONE: host: VMnet2 adapter static 192.168.169.1/24, DHCP off (utility left it APIPA: vmnet2 has no VMware DHCP); sandbox 8500/4646/8200/9998/9999/8080 reachable from host
 DONE: yaml-to-consul c7b6fde: requirements pinned, final stage COPY --from=BUILDER; tests 20261217-yaml-to-consul-build.sh + -yaml-safe-load.sh
