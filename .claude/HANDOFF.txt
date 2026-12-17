@@ -1,5 +1,5 @@
 GOAL: follow-up on platform-inception/platform-conf: workstation docker API, dead code, VM memory sizes, remaining review items (#6 #8 #12 #14 #22 #26 #27)
-STATE: done; 104eb85 (syslog udp, fabio urls + ui ro) applied by provision run #4 (exit 0, 1852s); syslog-udp, fabio-urls, nomad-alloc-mounts live tests pass; all VMs halted; status.sh committed (b361963); yaml-to-consul base update pushed (21cb346)
+STATE: done; 104eb85 (syslog udp, fabio urls + ui ro) applied by provision run #4 (exit 0, 1852s); syslog-udp, fabio-urls, nomad-alloc-mounts live tests pass; all 8 VMs destroyed (vagrant destroy -f, Workstation library cleaned), next vagrant up builds from scratch; status.sh committed (b361963); yaml-to-consul base update pushed (21cb346)
 GOTCHAS: after the udp switch setroubleshootd drains its AVC backlog for 30+ min (server1 still at it); its journal flood trips rsyslog imjournal ratelimit (20000/600s) and drops lines meanwhile
 GOTCHAS: server1 (1 GB) shows kswapd0 busy; consul+nomad+setroubleshootd squeeze it
 OPEN: proposed, not decided: server1 memory (swapping), system-cron-hourly-maintenance FAILURE on all Jenkins, fluentd NameError spam, sonar-to-influxdb on pre-8.x Sonar API
