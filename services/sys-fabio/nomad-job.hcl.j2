@@ -61,6 +61,7 @@ job "{{lookup('env','SERVICE_NAME')}}" {
         FABIO_proxy_noroutestatus = "503"
         FABIO_proxy_addr = ":9999,:8086;proto=tcp"
         FABIO_registry_consul_register_enabled = "false"
+        FABIO_ui_access = "ro"
       }
       resources {
         memory = 128

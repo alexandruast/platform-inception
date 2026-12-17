@@ -79,5 +79,7 @@ JENKINS_BUILD_JOB=${JENKINS_BUILD_JOB} \
 echo "Consul API/UI is available at http://${server1_ip}:8500"
 echo "Nomad API/UI is available at http://${server1_ip}:4646"
 echo "Vault API is available at http://${server1_ip}:8200"
-echo "Fabio UI is available at http://${server1_ip}:9998"
-echo "Fabio ALB is available at http://${server1_ip}:9999"
+for fabio_ip in $(curl -Ssf "http://${server1_ip}:8500/v1/catalog/service/fabio" | jq -r '.[].ServiceAddress'); do
+  echo "Fabio UI is available at http://${fabio_ip}:9998"
+  echo "Fabio ALB is available at http://${fabio_ip}:9999"
+done
